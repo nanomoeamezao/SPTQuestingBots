@@ -1,45 +1,65 @@
-﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using Comfort.Common;
 using EFT;
+using QuestingBots.Components;
+using UnityEngine;
 
 namespace QuestingBots.Controllers
 {
     public static class BotObjectiveManagerFactory
     {
-        private static Dictionary<BotOwner, Components.BotObjectiveManager> botObjectiveManagers = new Dictionary<BotOwner, Components.BotObjectiveManager>();
+        private static readonly Dictionary<BotOwner, BotObjectiveManager> botObjectiveManagers = new();
 
         public static void Clear()
         {
-            botObjectiveManagers.Clear();
+            foreach (var owner in new List<BotOwner>(botObjectiveManagers.Keys))
+            {
+                owner.RemoveObjectiveManager();
+            }
         }
 
-        public static Components.BotObjectiveManager? GetObjectiveManager(this BotOwner botOwner)
+        public static BotObjectiveManager? GetObjectiveManager(this BotOwner botOwner)
         {
-            if (botObjectiveManagers.TryGetValue(botOwner, out Components.BotObjectiveManager objectiveManager))
-            {
-                return objectiveManager;
-            }
-
-            return null;
+            return botObjectiveManagers.TryGetValue(botOwner, out var manager) && manager != null ? manager : null;
         }
 
-        public static Components.BotObjectiveManager GetOrAddObjectiveManager(this BotOwner botOwner)
+        public static BotObjectiveManager GetOrAddObjectiveManager(this BotOwner botOwner)
         {
-            Components.BotObjectiveManager? objectiveManager = GetObjectiveManager(botOwner);
-            if (objectiveManager != null)
+            var manager = botOwner.GetObjectiveManager();
+            if (manager != null)
             {
-                return objectiveManager;
+                return manager;
             }
 
-            objectiveManager = botOwner.GetPlayer.gameObject.GetOrAddComponent<Components.BotObjectiveManager>();
-            objectiveManager.Init(botOwner);
+            manager = botOwner.GetPlayer.gameObject.AddComponent<BotObjectiveManager>();
+            botObjectiveManagers[botOwner] = manager;
+            manager.Init(botOwner);
+            return manager;
+        }
 
-            botObjectiveManagers[botOwner] = objectiveManager;
+        internal static void RemoveObjectiveManager(this BotOwner botOwner)
+        {
+            if (!botObjectiveManagers.Remove(botOwner, out var manager)) return;
+            BotLogic.HiveMind.BotHiveMindMonitor.UnregisterBot(botOwner);
+            if (manager != null)
+            {
+                manager.Retire();
+                Object.Destroy(manager);
+            }
 
-            return objectiveManager;
+            var world = Singleton<GameWorld>.Instance;
+            var debugData = world != null ? world.GetComponent<DebugData>() : null;
+            if (debugData != null) debugData.UnregisterLocalBot(botOwner);
+        }
+
+        internal static void DestroyBotComponent(MonoBehaviour? component)
+        {
+            if (component != null)
+            {
+                component.enabled = false;
+                component.StopAllCoroutines();
+                Object.Destroy(component);
+            }
         }
     }
 }

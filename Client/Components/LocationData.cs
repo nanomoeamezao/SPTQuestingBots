@@ -1,4 +1,5 @@
-﻿using Comfort.Common;
+using QuestingBots.BehaviorExtensions;
+using Comfort.Common;
 using EFT;
 using EFT.Game.Spawning;
 using EFT.GameTriggers;
@@ -23,6 +24,8 @@ namespace QuestingBots.Components
 {
     public class LocationData : MonoBehaviour
     {
+        public LocationData(IntPtr pointer) : base(pointer) { }
+
         public const string BOT_EVENT_ID_ALARM_ON = "alarm";
         public const string BOT_EVENT_ID_ALARM_OFF = "alarm_stop";
 
@@ -51,7 +54,24 @@ namespace QuestingBots.Components
 
         private string CreateNavMeshObstacleOutlinePathName(GameObject gameObject) => "NavMeshObstacle_" + gameObject.name;
 
+        internal bool IsInitialized { get; private set; }
+        internal string? InitializationError { get; private set; }
+
         protected void Awake()
+        {
+            try
+            {
+                InitializeLocation();
+                IsInitialized = true;
+            }
+            catch (Exception exception)
+            {
+                InitializationError = exception.Message;
+                ManagedSingleton<LoggingUtil>.Instance.LogError(exception.ToString());
+            }
+        }
+
+        private void InitializeLocation()
         {
             Singleton<GlobalEventDispatcher>.Instance.OnEvent += HandleBotEvent;
 
@@ -69,34 +89,31 @@ namespace QuestingBots.Components
             CurrentLocation = CurrentRaidSettings.SelectedLocation;
             if (CurrentLocation.Id == "Lighthouse")
             {
-                lightkeeperIslandMonitor = Singleton<GameWorld>.Instance.gameObject.GetOrAddComponent<LightkeeperIslandMonitor>();
+                lightkeeperIslandMonitor = Singleton<GameWorld>.Instance.gameObject.GetOrAddManagedComponent<LightkeeperIslandMonitor>();
             }
 
             UpdateMaxTotalBots();
 
-            Singleton<GameWorld>.Instance.gameObject.GetOrAddComponent<BotLogic.HiveMind.BotHiveMindMonitor>();
-            Singleton<GameWorld>.Instance.gameObject.GetOrAddComponent<Spawning.BotGenerationManager>();
+            Singleton<GameWorld>.Instance.gameObject.GetOrAddManagedComponent<BotLogic.HiveMind.BotHiveMindMonitor>();
 
-            if (Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.Enabled)
+            if (QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.Enabled)
             {
                 QuestHelpers.ClearCache();
-                Singleton<GameWorld>.Instance.gameObject.GetOrAddComponent<BotQuestBuilder>();
-            }
-
-            if (Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.Enabled)
-            {
-                BotGenerator.RunBotGenerationTasks();
+                Singleton<GameWorld>.Instance.gameObject.GetOrAddManagedComponent<BotQuestBuilder>();
             }
 
             calculateMaxDistanceBetweenSpawnPoints();
-            BotObjectiveManagerFactory.Clear();
+
 
             //OutlinePartisanZones();
         }
 
         protected void OnDestroy()
         {
-            Singleton<GlobalEventDispatcher>.Instance.OnEvent -= HandleBotEvent;
+            if (Singleton<GlobalEventDispatcher>.Instantiated)
+            {
+                Singleton<GlobalEventDispatcher>.Instance.OnEvent -= HandleBotEvent;
+            }
         }
 
         protected void Update()
@@ -110,7 +127,7 @@ namespace QuestingBots.Components
             {
                 if (!AlarmState && QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                 {
-                    Singleton<LoggingUtil>.Instance.LogDebug("Alarm enabled");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Alarm enabled");
                 }
                 AlarmState = true;
             }
@@ -119,7 +136,7 @@ namespace QuestingBots.Components
             {
                 if (AlarmState && QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                 {
-                    Singleton<LoggingUtil>.Instance.LogDebug("Alarm disabled");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Alarm disabled");
                 }
                 AlarmState = false;
             }
@@ -127,7 +144,7 @@ namespace QuestingBots.Components
 
         private void OutlinePartisanZones()
         {
-            if (!Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled || !Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowZoneOutlines)
+            if (!QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled || !QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowZoneOutlines)
             {
                 return;
             }
@@ -138,7 +155,7 @@ namespace QuestingBots.Components
                 Collider collider = partisanZone.transform.parent.gameObject.GetComponent<Collider>();
                 if (collider == null)
                 {
-                    Singleton<LoggingUtil>.Instance.LogWarning("Could not get Collider for " + partisanZone.name);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Could not get Collider for " + partisanZone.name);
                     continue;
                 }
 
@@ -146,7 +163,7 @@ namespace QuestingBots.Components
                 Models.Pathing.PathVisualizationData boundingBox = new Models.Pathing.PathVisualizationData(partisanZone.name, colliderBounds, Color.magenta);
                 Singleton<GameWorld>.Instance.GetComponent<PathRenderer>().AddOrUpdatePath(boundingBox, true);
 
-                Singleton<LoggingUtil>.Instance.LogDebug("Added outline for AIPlaceLogicPartisan " + partisanZone.name);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Added outline for AIPlaceLogicPartisan " + partisanZone.name);
             }
         }
 
@@ -159,7 +176,7 @@ namespace QuestingBots.Components
                 MaxTotalBots = botmax;
             }
             
-            //Singleton<LoggingUtil>.Instance.LogInfo("Max total bots on the map (" + CurrentLocation.Id + ") at the same time: " + MaxTotalBots);
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Max total bots on the map (" + CurrentLocation.Id + ") at the same time: " + MaxTotalBots);
         }
 
         public bool IsPointOnLightkeeperIsland(Vector3? position)
@@ -194,7 +211,7 @@ namespace QuestingBots.Components
 
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestGeneration))
                 {
-                    Singleton<LoggingUtil>.Instance.LogDebug("Tracking switch " + switchId + " to force bots to do quest " + quest.ToString());
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Tracking switch " + switchId + " to force bots to do quest " + quest.ToString());
                 }
 
                 if (!questsRequiringSwitches.ContainsKey(requiredSwitch))
@@ -214,7 +231,7 @@ namespace QuestingBots.Components
 
         public void FindAllInteractiveObjects()
         {
-            if (Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.LabyrinthQuests.PMCBotsTriggerAlarms)
+            if (QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.LabyrinthQuests.PMCBotsTriggerAlarms)
             {
                 FindAllAlarms();
             }
@@ -232,7 +249,7 @@ namespace QuestingBots.Components
             TriggerZone[] allTriggerZones = FindObjectsOfType<TriggerZone>();
             foreach (TriggerZone triggerZone in allTriggerZones)
             {
-                string botsEventId = Singleton<EftAccessToolsUtil>.Instance.GetBotsEventId(triggerZone.transform.parent.gameObject);
+                string botsEventId = QuestingBots.Utils.ManagedSingleton<EftAccessToolsUtil>.Instance.GetBotsEventId(triggerZone.transform.parent.gameObject);
                 if (botsEventId != BOT_EVENT_ID_ALARM_ON)
                 {
                     continue;
@@ -240,8 +257,8 @@ namespace QuestingBots.Components
 
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestGeneration))
                 {
-                    string triggerId = Singleton<EftAccessToolsUtil>.Instance.GetTriggerId(triggerZone);
-                    Singleton<LoggingUtil>.Instance.LogDebug("Found TriggerZone " + (triggerId ?? "???") + " for alarm " + triggerZone.transform.parent.gameObject.name);
+                    string triggerId = QuestingBots.Utils.ManagedSingleton<EftAccessToolsUtil>.Instance.GetTriggerId(triggerZone);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Found TriggerZone " + (triggerId ?? "???") + " for alarm " + triggerZone.transform.parent.gameObject.name);
                 }
 
                 alarmTriggerZones.Add(triggerZone);
@@ -273,11 +290,11 @@ namespace QuestingBots.Components
                     continue;
                 }
 
-                //Singleton<LoggingUtil>.Instance.LogInfo("Found TriggerZone for trap " + trap.gameObject.name);
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Found TriggerZone for trap " + trap.gameObject.name);
 
                 AddLinkedTriggerZone(triggerZone);
 
-                if (Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.LabyrinthQuests.BlockNavmeshForIntoxicationTraps)
+                if (QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.LabyrinthQuests.BlockNavmeshForIntoxicationTraps)
                 {
                     TryAddNavMeshObstacleToIntoxicationTrap(triggerZone);
                 }
@@ -314,7 +331,7 @@ namespace QuestingBots.Components
                 return false;
             }
 
-            HandlerEffect.EffectsSet effects = Singleton<EftAccessToolsUtil>.Instance.GetEffects(handlerEffect);
+            HandlerEffect.EffectsSet effects = QuestingBots.Utils.ManagedSingleton<EftAccessToolsUtil>.Instance.GetEffects(handlerEffect);
             if (effects.Intoxication.Length == 0)
             {
                 return false;
@@ -322,8 +339,8 @@ namespace QuestingBots.Components
 
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestGeneration))
             {
-                string triggerId = Singleton<EftAccessToolsUtil>.Instance.GetTriggerId(handlerEffect);
-                Singleton<LoggingUtil>.Instance.LogDebug("Blocking NavMesh for intoxication trap " + (triggerId ?? "???") + " for " + triggerZone.transform.parent.gameObject.name);
+                string triggerId = QuestingBots.Utils.ManagedSingleton<EftAccessToolsUtil>.Instance.GetTriggerId(handlerEffect);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Blocking NavMesh for intoxication trap " + (triggerId ?? "???") + " for " + triggerZone.transform.parent.gameObject.name);
             }
 
             triggerZone.gameObject.GetOrAddNavMeshObstacle();
@@ -335,15 +352,18 @@ namespace QuestingBots.Components
             IdsForSwitches.Clear();
 
             EFT.Interactive.Switch[] allSwitches = FindObjectsOfType<EFT.Interactive.Switch>();
-            IdsForSwitches.AddRange(allSwitches.ToDictionary(s => s.Id, s => s));
+            foreach (var sw in allSwitches)
+            {
+                IdsForSwitches[sw.Id] = sw;
+            }
             
-            //Singleton<LoggingUtil>.Instance.LogInfo("Found switches: " + string.Join(", ", allSwitches.Select(s => s.Id)));
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Found switches: " + string.Join(", ", allSwitches.Select(s => s.Id)));
 
             foreach (EFT.Interactive.Switch sw in allSwitches)
             {
                 sw.OnDoorStateChanged += reportSwitchChange;
 
-                if (Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.LabyrinthQuests.BlockNavmeshForStartingChamberTraps)
+                if (QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.LabyrinthQuests.BlockNavmeshForStartingChamberTraps)
                 {
                     FindTrapsForSwitch(sw);
                 }
@@ -361,7 +381,7 @@ namespace QuestingBots.Components
             IEnumerable<TriggerZone> triggerZones = GetAllLinkedTriggerZones();
             foreach (TriggerZone triggerZone in triggerZones)
             {
-                string triggerIdForTriggerZone = Singleton<EftAccessToolsUtil>.Instance.GetTriggerId(triggerZone);
+                string triggerIdForTriggerZone = QuestingBots.Utils.ManagedSingleton<EftAccessToolsUtil>.Instance.GetTriggerId(triggerZone);
                 if (!triggerIdsForSwitch.Any(x => x == triggerIdForTriggerZone))
                 {
                     continue;
@@ -370,11 +390,11 @@ namespace QuestingBots.Components
                 // Some trigger zones for the Labyrinth shotgun traps cause excessive NavMesh carving due to their local scale
                 Vector3 triggerZoneLocalScale = triggerZone.gameObject.transform.localScale;
                 float triggerZoneLocalScaleMagnitude = triggerZoneLocalScale.magnitude;
-                if (triggerZoneLocalScaleMagnitude > Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.LabyrinthQuests.MaxColliderMagnitudeToBlockNavmesh)
+                if (triggerZoneLocalScaleMagnitude > QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.LabyrinthQuests.MaxColliderMagnitudeToBlockNavmesh)
                 {
                     if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestGeneration))
                     {
-                        Singleton<LoggingUtil>.Instance.LogInfo("NavMeshObstacle will not be added for trap " + triggerZone.transform.parent.gameObject.name + "." + triggerZone.gameObject.name + " because its local scale is " + triggerZoneLocalScale + " and magnitude is " + triggerZoneLocalScaleMagnitude);
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("NavMeshObstacle will not be added for trap " + triggerZone.transform.parent.gameObject.name + "." + triggerZone.gameObject.name + " because its local scale is " + triggerZoneLocalScale + " and magnitude is " + triggerZoneLocalScaleMagnitude);
                     }
                     continue;
                 }
@@ -383,7 +403,7 @@ namespace QuestingBots.Components
 
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestGeneration))
                 {
-                    Singleton<LoggingUtil>.Instance.LogDebug("Added NavMeshObstacle for trap " + triggerZone.transform.parent.gameObject.name + "." + triggerZone.gameObject.name);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Added NavMeshObstacle for trap " + triggerZone.transform.parent.gameObject.name + "." + triggerZone.gameObject.name);
                 }
             }
         }
@@ -401,7 +421,7 @@ namespace QuestingBots.Components
                 navMeshObstaclesControlledBySwitches.Add(sw, new List<NavMeshObstacle> { navMeshObstacle });
             }
 
-            if (!Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled || !Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowZoneOutlines)
+            if (!QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled || !QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowZoneOutlines)
             {
                 return;
             }
@@ -409,7 +429,7 @@ namespace QuestingBots.Components
             Collider collider = gameObjectNeedingNavMeshObstacle.GetComponent<Collider>();
             if (collider == null)
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Could not get Collider for " + gameObjectNeedingNavMeshObstacle.name);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Could not get Collider for " + gameObjectNeedingNavMeshObstacle.name);
                 return;
             }
 
@@ -424,12 +444,12 @@ namespace QuestingBots.Components
             if ((navMeshObstacle.enabled != enabled) && QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestGeneration))
             {
                 string verb = enabled ? "Enabling" : "Disabling";
-                Singleton<LoggingUtil>.Instance.LogDebug(verb + " NavMeshObstacle for " + navMeshObstacle.transform.parent.gameObject.name + "." + navMeshObstacle.gameObject.name);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug(verb + " NavMeshObstacle for " + navMeshObstacle.transform.parent.gameObject.name + "." + navMeshObstacle.gameObject.name);
             }
 
             navMeshObstacle.enabled = enabled;
 
-            if (!Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled || !Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowZoneOutlines)
+            if (!QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled || !QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowZoneOutlines)
             {
                 return;
             }
@@ -448,8 +468,8 @@ namespace QuestingBots.Components
             HandlerTriggerState handlerTriggerState = sw.gameObject.GetComponent<HandlerTriggerState>();
             if (handlerTriggerState != null)
             {
-                string[] controlledTriggerIds = Singleton<EftAccessToolsUtil>.Instance.GetControlledTriggerId(handlerTriggerState);
-                //Singleton<LoggingUtil>.Instance.LogInfo("Found controlledTriggerIds for " + sw.name + ": " + string.Join(",", controlledTriggerIds));
+                string[] controlledTriggerIds = QuestingBots.Utils.ManagedSingleton<EftAccessToolsUtil>.Instance.GetControlledTriggerId(handlerTriggerState);
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Found controlledTriggerIds for " + sw.name + ": " + string.Join(",", controlledTriggerIds));
 
                 return controlledTriggerIds;
             }
@@ -465,7 +485,7 @@ namespace QuestingBots.Components
                 return Enumerable.Empty<string>();
             }
 
-            string playTriggerId = Singleton<EftAccessToolsUtil>.Instance.GetPlayTriggerId(handlerPlaySoundAdvanced);
+            string playTriggerId = QuestingBots.Utils.ManagedSingleton<EftAccessToolsUtil>.Instance.GetPlayTriggerId(handlerPlaySoundAdvanced);
             if (playTriggerId.Length == 0)
             {
                 return Enumerable.Empty<string>();
@@ -474,21 +494,21 @@ namespace QuestingBots.Components
             List<string> allControlledTriggerIds = new List<string>();
             foreach (HandlerTriggerState handlerTriggerState1 in handlerTriggerStatesForGameObjects.Values)
             {
-                string triggerId = Singleton<EftAccessToolsUtil>.Instance.GetTriggerId(handlerTriggerState1);
+                string triggerId = QuestingBots.Utils.ManagedSingleton<EftAccessToolsUtil>.Instance.GetTriggerId(handlerTriggerState1);
                 if (playTriggerId != triggerId)
                 {
                     continue;
                 }
 
-                string[] controlledTriggerIds = Singleton<EftAccessToolsUtil>.Instance.GetControlledTriggerId(handlerTriggerState1);
-                //Singleton<LoggingUtil>.Instance.LogInfo("Found controlledTriggerIds for " + playTriggerId  + " for " + handlerTriggerState1.name + ": " + string.Join(",", controlledTriggerIds));
+                string[] controlledTriggerIds = QuestingBots.Utils.ManagedSingleton<EftAccessToolsUtil>.Instance.GetControlledTriggerId(handlerTriggerState1);
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Found controlledTriggerIds for " + playTriggerId  + " for " + handlerTriggerState1.name + ": " + string.Join(",", controlledTriggerIds));
 
                 allControlledTriggerIds.AddRange(controlledTriggerIds);
             }
 
             if (allControlledTriggerIds.Count == 0)
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Could not find HandlerTriggerState for HandlerPlaySoundAdvanced _triggerId " + playTriggerId);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Could not find HandlerTriggerState for HandlerPlaySoundAdvanced _triggerId " + playTriggerId);
             }
 
             return allControlledTriggerIds;
@@ -498,13 +518,13 @@ namespace QuestingBots.Components
         {
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("Switch " + obj.Id + " has changed from " + prevState.ToString() + " to " + nextState.ToString() + ". Interacting Player: " + (obj.InteractingPlayer?.Profile?.Nickname ?? "(none)"));
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Switch " + obj.Id + " has changed from " + prevState.ToString() + " to " + nextState.ToString() + ". Interacting Player: " + (obj.InteractingPlayer?.Profile?.Nickname ?? "(none)"));
             }
 
-            EFT.Interactive.Switch? sw = obj as EFT.Interactive.Switch;
+            EFT.Interactive.Switch? sw = obj.TryCast<EFT.Interactive.Switch>();
             if (sw == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError(obj.Id + " is not a Switch");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(obj.Id + " is not a Switch");
                 return;
             }
 
@@ -555,29 +575,29 @@ namespace QuestingBots.Components
                 // EFT has multiple WorldInteractiveObjects with the same ID on Lighthouse in SPT 3.10. Why, BSG...
                 if (IDsForWorldInteractiveObjects.ContainsKey(worldInteractiveObject.Id))
                 {
-                    Singleton<LoggingUtil>.Instance.LogWarning("Already found WorldInteractiveObject with ID " + worldInteractiveObject.Id + ". Not including the one at " + worldInteractiveObject.transform.position + ".");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Already found WorldInteractiveObject with ID " + worldInteractiveObject.Id + ". Not including the one at " + worldInteractiveObject.transform.position + ".");
                     continue;
                 }
 
                 IDsForWorldInteractiveObjects.Add(worldInteractiveObject.Id, worldInteractiveObject);
-                //Singleton<LoggingUtil>.Instance.LogInfo("Found WorldInteractiveObject " + worldInteractiveObject.Id + " at " + worldInteractiveObject.transform.position + " (State: " + worldInteractiveObject.DoorState.ToString() + ")");
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Found WorldInteractiveObject " + worldInteractiveObject.Id + " at " + worldInteractiveObject.transform.position + " (State: " + worldInteractiveObject.DoorState.ToString() + ")");
 
                 if (!worldInteractiveObject.Operatable)
                 {
-                    //Singleton<LoggingUtil>.Instance.LogInfo("WorldInteractiveObject " + worldInteractiveObject.Id + " is inoperable");
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("WorldInteractiveObject " + worldInteractiveObject.Id + " is inoperable");
                     continue;
                 }
 
-                Door? door = worldInteractiveObject as Door;
+                Door? door = worldInteractiveObject.TryCast<Door>();
                 if (door == null)
                 {
-                    //Singleton<LoggingUtil>.Instance.LogInfo("WorldInteractiveObject " + worldInteractiveObject.Id + " is not a door");
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("WorldInteractiveObject " + worldInteractiveObject.Id + " is not a door");
                     continue;
                 }
 
                 if (!door.CanBeBreached && (door.KeyId == ""))
                 {
-                    //Singleton<LoggingUtil>.Instance.LogInfo("Door " + door.Id + " cannot be breached and has no valid key");
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Door " + door.Id + " cannot be breached and has no valid key");
                     continue;
                 }
 
@@ -599,7 +619,7 @@ namespace QuestingBots.Components
 
                     if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestGeneration))
                     {
-                        Singleton<LoggingUtil>.Instance.LogDebug("Found NoPowerTip " + noPowerTip.name + " for door " + worldInteractiveObject.Id);
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Found NoPowerTip " + noPowerTip.name + " for door " + worldInteractiveObject.Id);
                     }
 
                     break;
@@ -608,8 +628,8 @@ namespace QuestingBots.Components
 
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestGeneration))
             {
-                Singleton<LoggingUtil>.Instance.LogDebug("Found " + areLockedDoorsUnlocked.Count + " locked doors");
-                //Singleton<LoggingUtil>.Instance.LogInfo("Found locked doors: " + string.Join(", ", areLockedDoorsUnlocked.Select(s => s.Key.Id)));
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Found " + areLockedDoorsUnlocked.Count + " locked doors");
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Found locked doors: " + string.Join(", ", areLockedDoorsUnlocked.Select(s => s.Key.Id)));
             }
         }
 
@@ -617,12 +637,12 @@ namespace QuestingBots.Components
         {
             if (!noPowerTip.gameObject.TryGetComponent(out BoxCollider collider))
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Could not find collider for NoPowerTip " + noPowerTip.name);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Could not find collider for NoPowerTip " + noPowerTip.name);
                 return false;
             }
 
             // Check if the door is a keycard door
-            KeycardDoor? keycardDoor = worldInteractiveObject as KeycardDoor;
+            KeycardDoor? keycardDoor = worldInteractiveObject.TryCast<KeycardDoor>();
             if (keycardDoor != null)
             {
                 // Need to expand the collider because the Saferoom keypad on Interchange isn't fully contained by the NoPowerTip for it
@@ -637,7 +657,7 @@ namespace QuestingBots.Components
                         return true;
                     }
 
-                    //Singleton<LoggingUtil>.Instance.LogInfo("NoPowerTip " + noPowerTip.name + "(" + expandedBounds.center + " with extents " + expandedBounds.extents + ") does not surround proxy of door " + door.Id + "(" + interactiveProxy.transform.position + ")");
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("NoPowerTip " + noPowerTip.name + "(" + expandedBounds.center + " with extents " + expandedBounds.extents + ") does not surround proxy of door " + door.Id + "(" + interactiveProxy.transform.position + ")");
                 }
             }
             else
@@ -654,7 +674,7 @@ namespace QuestingBots.Components
                     return true;
                 }
 
-                //Singleton<LoggingUtil>.Instance.LogInfo("NoPowerTip " + noPowerTip.name + "(" + collider.bounds.center + ") does not surround door " + door.Id + "(" + doorTestTransform.position + ")");
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("NoPowerTip " + noPowerTip.name + "(" + collider.bounds.center + ") does not surround door " + door.Id + "(" + doorTestTransform.position + ")");
             }
 
             return false;
@@ -689,7 +709,7 @@ namespace QuestingBots.Components
         {
             return FindAllWorldInteractiveObjectsNearPosition(position, maxDistance, doorState)
                 .Where(o => o is Door)
-                .Select(o => o as Door)
+                .Select(o => o.TryCast<Door>())
                 .Select(o => o!);
         }
 
@@ -711,7 +731,7 @@ namespace QuestingBots.Components
                 {
                     if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                     {
-                        Singleton<LoggingUtil>.Instance.LogInfo("Door " + worldInteractiveObject.Id + " is no longer locked.");
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Door " + worldInteractiveObject.Id + " is no longer locked.");
                     }
 
                     areLockedDoorsUnlocked[worldInteractiveObject] = true;
@@ -836,7 +856,7 @@ namespace QuestingBots.Components
                     if (filteredRaycastHits.Any())
                     {
                         //IEnumerable<string> raycastDataText = filteredRaycastHits.Select(h => h.collider.name + " (" + h.distance + "/" + distace + ")");
-                        //Singleton<LoggingUtil>.Instance.LogInfo("Ignoring object " + item.GetType().Name + " at " + item.transform.position.ToString() + " due to raycast hits at: " + string.Join(", ", raycastDataText));
+                        //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Ignoring object " + item.GetType().Name + " at " + item.transform.position.ToString() + " due to raycast hits at: " + string.Join(", ", raycastDataText));
                         continue;
                     }
                 }
@@ -893,7 +913,7 @@ namespace QuestingBots.Components
                 {
                     if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
                     {
-                        Singleton<LoggingUtil>.Instance.LogDebug(position + " is within " + distanceFromPlayers + "m of " + closestBot.GetText() + " at " + closestBot.Position);
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug(position + " is within " + distanceFromPlayers + "m of " + closestBot.GetText() + " at " + closestBot.Position);
                     }
                     return true;
                 }
@@ -906,7 +926,7 @@ namespace QuestingBots.Components
                 {
                     if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
                     {
-                        Singleton<LoggingUtil>.Instance.LogDebug(position + " is within " + distanceFromPlayers + "m of " + player.GetText() + " at " + player.Position);
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug(position + " is within " + distanceFromPlayers + "m of " + player.GetText() + " at " + player.Position);
                     }
                     return true;
                 }
@@ -968,12 +988,12 @@ namespace QuestingBots.Components
 
                     if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
                     {
-                        Singleton<LoggingUtil>.Instance.LogWarning("Maximum distance from other players using " + validSpawnPoints.Count() + " spawn points: " + maxDistance);
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Maximum distance from other players using " + validSpawnPoints.Count() + " spawn points: " + maxDistance);
                     }
                 }
                 else
                 {
-                    Singleton<LoggingUtil>.Instance.LogWarning("No valid spawn points");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("No valid spawn points");
                 }
 
                 return null;
@@ -982,11 +1002,11 @@ namespace QuestingBots.Components
             // Get the locations of all alive bots/players on the map.
             if (positionsToAvoid.Length == 0)
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("No player positions");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("No player positions");
                 return null;
             }
 
-            //Singleton<LoggingUtil>.Instance.LogInfo("Alive players: " + string.Join(", ", Singleton<GameWorld>.Instance.AllAlivePlayersList.Select(s => s.Profile.Nickname)));
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Alive players: " + string.Join(", ", Singleton<GameWorld>.Instance.AllAlivePlayersList.Select(s => s.Profile.Nickname)));
 
             return GetFurthestSpawnPointFromPositions(positionsToAvoid, eligibleSpawnPoints);
         }
@@ -1026,7 +1046,7 @@ namespace QuestingBots.Components
             // The furthest spawn point from all reference positions is the one that has the furthest minimum distance to all of them
             KeyValuePair<SpawnPointParams, float> selectedPoint = nearestReferencePoints.OrderBy(p => p.Value).Last();
 
-            //Singleton<LoggingUtil>.Instance.LogDebug("Found furthest spawn point " + selectedPoint.Key.Position.ToUnityVector3().ToString() + " that is " + selectedPoint.Value + "m from reference positions " + string.Join(",", referencePositions));
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Found furthest spawn point " + selectedPoint.Key.Position.ToUnityVector3().ToString() + " that is " + selectedPoint.Value + "m from reference positions " + string.Join(",", referencePositions));
 
             return selectedPoint.Key;
         }
@@ -1058,14 +1078,14 @@ namespace QuestingBots.Components
                     return Enumerable.Empty<SpawnPointParams>();
                 }
 
-                Vector3? navMeshPosition = FindNearestNavMeshPosition(nextPosition.Value.Position, Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.QuestGeneration.NavMeshSearchDistanceSpawn);
+                Vector3? navMeshPosition = FindNearestNavMeshPosition(nextPosition.Position, QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.QuestGeneration.NavMeshSearchDistanceSpawn);
                 if (!navMeshPosition.HasValue)
                 {
-                    excludedSpawnPoints = excludedSpawnPoints.AddItem(nextPosition.Value).ToArray();
+                    excludedSpawnPoints = excludedSpawnPoints.AddItem(nextPosition).ToArray();
                     continue;
                 }
 
-                spawnPoints.Add(nextPosition.Value);
+                spawnPoints.Add(nextPosition);
             }
 
             return spawnPoints;
@@ -1112,7 +1132,7 @@ namespace QuestingBots.Components
             // Ensure at least one possible spawn point hasn't also been excluded
             if (excludedSpawnPoints.Contains(nearestSpawnPoint))
             {
-                Singleton<LoggingUtil>.Instance.LogDebug("All possible spawn points (" + allSpawnPoints.Length + ") are in the blacklist (" + excludedSpawnPoints.Length + ")");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("All possible spawn points (" + allSpawnPoints.Length + ") are in the blacklist (" + excludedSpawnPoints.Length + ")");
                 return null;
             }
 
@@ -1140,8 +1160,8 @@ namespace QuestingBots.Components
             Dictionary<Vector3, float> validPositions = new Dictionary<Vector3, float>();
 
             // Determine positions around the door to test
-            float searchDistance = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.DoorApproachPositionSearchRadius;
-            float searchOffset = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.DoorApproachPositionSearchOffset;
+            float searchDistance = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.DoorApproachPositionSearchRadius;
+            float searchOffset = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.DoorApproachPositionSearchOffset;
             Vector3[] possibleInteractionPositions = new Vector3[4]
             {
                 door.transform.position + new Vector3(searchDistance, 0, 0) + new Vector3(0, searchOffset, 0),
@@ -1154,20 +1174,20 @@ namespace QuestingBots.Components
             foreach (Vector3 possibleInteractionPosition in possibleInteractionPositions)
             {
                 // Determine if a valid NavMesh location can be found for the position
-                Vector3? navMeshPosition = FindNearestNavMeshPosition(possibleInteractionPosition, Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.QuestGeneration.NavMeshSearchDistanceDoors);
+                Vector3? navMeshPosition = FindNearestNavMeshPosition(possibleInteractionPosition, QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.QuestGeneration.NavMeshSearchDistanceDoors);
                 if (!navMeshPosition.HasValue)
                 {
-                    Singleton<LoggingUtil>.Instance.LogInfo("Cannot access position " + possibleInteractionPosition.ToString() + " for door " + door.Id);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Cannot access position " + possibleInteractionPosition.ToString() + " for door " + door.Id);
 
-                    if (Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled && Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowDoorInteractionTestPoints)
+                    if (QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled && QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowDoorInteractionTestPoints)
                     {
-                        DebugHelpers.DrawPositionOutline(possibleInteractionPosition, Color.white, Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.QuestGeneration.NavMeshSearchDistanceDoors);
+                        DebugHelpers.DrawPositionOutline(possibleInteractionPosition, Color.white, QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.QuestGeneration.NavMeshSearchDistanceDoors);
                     }
 
                     continue;
                 }
 
-                //Singleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " is checking the accessibility of position " + navMeshPosition.Value.ToString() + " for door " + door.Id + "...");
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " is checking the accessibility of position " + navMeshPosition.Value.ToString() + " for door " + door.Id + "...");
 
                 // Try to calculate a path from the bot to the NavMesh location identified for the position
                 NavMeshPath path = new NavMeshPath();
@@ -1180,7 +1200,7 @@ namespace QuestingBots.Components
                     continue;
                 }
 
-                if (Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled && Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowDoorInteractionTestPoints)
+                if (QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled && QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowDoorInteractionTestPoints)
                 {
                     DebugHelpers.DrawPositionOutline(navMeshPosition.Value, Color.yellow);
                 }
@@ -1193,7 +1213,7 @@ namespace QuestingBots.Components
                 IEnumerable<Vector3> orderedPostions = validPositions.OrderBy(p => p.Value).Select(p => p.Key);
 
                 // If applicable, draw the positions in the world
-                if (Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled && Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowDoorInteractionTestPoints)
+                if (QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled && QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowDoorInteractionTestPoints)
                 {
                     DebugHelpers.DrawPositionOutline(orderedPostions.First(), Color.green);
 
@@ -1235,7 +1255,7 @@ namespace QuestingBots.Components
                     {
                         if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                         {
-                            Singleton<LoggingUtil>.Instance.LogInfo("Cannot unlock inner KIBA door until outer KIBA door is unlocked");
+                            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Cannot unlock inner KIBA door until outer KIBA door is unlocked");
                         }
 
                         continue;
@@ -1247,7 +1267,7 @@ namespace QuestingBots.Components
                 {
                     if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                     {
-                        Singleton<LoggingUtil>.Instance.LogInfo("NoPowerTip for door " + worldInteractiveObject.Id + " is still active.");
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("NoPowerTip for door " + worldInteractiveObject.Id + " is still active.");
                     }
 
                     continue;
@@ -1325,7 +1345,7 @@ namespace QuestingBots.Components
 
             if (QuestingBotsPluginConfig.QuestLocationName.Value.Length == 0)
             {
-                Singleton<LoggingUtil>.Instance.LogErrorToServerConsole("The name of custom quest locations cannot be an empty string. Please create a name in the F12 advanced menu.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogErrorToServerConsole("The name of custom quest locations cannot be an empty string. Please create a name in the F12 advanced menu.");
                 return;
             }
 
@@ -1342,13 +1362,13 @@ namespace QuestingBots.Components
 
             Models.Questing.StoredQuestLocation location = new Models.Questing.StoredQuestLocation(QuestingBotsPluginConfig.QuestLocationName.Value, mainPlayer.Position);
 
-            string filename = Singleton<LoggingUtil>.Instance.LoggingPath
+            string filename = QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LoggingPath
                 + CurrentLocation.Id.Replace(" ", "")
                 + "_"
                 + awakeTime.ToFileTimeUtc()
                 + "_customQuestLocations.json";
 
-            Singleton<LoggingUtil>.Instance.AppendQuestLocationToCurrentLogFile(filename, location);
+            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.AppendQuestLocationToCurrentLogFile(filename, location);
         }
     }
 }

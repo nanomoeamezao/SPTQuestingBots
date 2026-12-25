@@ -1,10 +1,15 @@
-﻿using Comfort.Common;
+extern alias GameJson;
+
+using EFT.Quests;
+using Il2CppInterop.Runtime;
+using Newtonsoft.Json.Linq;
+using Comfort.Common;
 using EFT;
 using Newtonsoft.Json;
 using QuestingBots.Configuration;
 using QuestingBots.Helpers;
 using QuestingBots.Models.Questing;
-using SPT.Common.Http;
+using SPTushonka.Common.Http;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -132,6 +137,24 @@ namespace QuestingBots.Utils
             return _config;
         }
 
+        private float? minimumSurvivalSeconds;
+
+        public float MinimumSurvivalSeconds => minimumSurvivalSeconds ??= GetMinimumSurvivalSeconds();
+
+        private float GetMinimumSurvivalSeconds()
+        {
+            string route = SharedRouterHelpers.GetRoutePath("GetRaidTiming");
+            const string error = "Cannot retrieve the minimum survival time from the Questing Bots server";
+            string json = GetJson(route, error);
+            if (!TryDeserializeObject(json, error, out Configuration.ServerResponses.ServerResponse response) ||
+                !float.TryParse(response.Data?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float seconds) ||
+                !float.IsFinite(seconds) || seconds < 0)
+            {
+                throw new InvalidOperationException(error);
+            }
+            return seconds;
+        }
+
         private double GetUSECChance()
         {
             string routeName = SharedRouterHelpers.GetRoutePath("GetUSECChance");
@@ -160,8 +183,29 @@ namespace QuestingBots.Utils
             string errorMessage = "Cannot read quest templates.";
             string json = GetJson(routeName, errorMessage);
 
-            TryDeserializeObject(json, errorMessage, out SptRawQuestClass[] _templates);
-            return _templates;
+            if (!TryDeserializeObject(json, errorMessage, out JObject[] templates))
+            {
+                return Array.Empty<SptRawQuestClass>();
+            }
+
+            var result = new List<SptRawQuestClass>();
+            foreach (var template in templates)
+            {
+                string? id = template.Value<string>("_id");
+                try
+                {
+                    QuestDefinitionValidator.NormalizeEftZones(template);
+                    var parsed = GameJson::Newtonsoft.Json.JsonConvert
+                        .DeserializeObject(template.ToString(Formatting.None), Il2CppType.Of<QuestTemplate>(), EftJsonConverters.SerializerSettings)
+                        .Cast<QuestTemplate>();
+                    result.Add(new SptRawQuestClass(parsed, template.Value<string>("QuestName") ?? id ?? string.Empty));
+                }
+                catch (Exception exception)
+                {
+                    ManagedSingleton<LoggingUtil>.Instance.LogError($"Could not load EFT quest {id}: {exception.Message}");
+                }
+            }
+            return result.ToArray();
         }
 
         public Dictionary<string, Dictionary<string, object>> GetEFTQuestSettings()
@@ -194,45 +238,66 @@ namespace QuestingBots.Utils
             return carExtractNames;
         }
 
-        public IEnumerable<Models.Questing.BotQuest> GetCustomQuests(string locationID)
+        private static readonly string[] QuestFolders = { "Standard", "Custom" };
+
+        public IEnumerable<string> GetQuestMapIds()
         {
-            Models.Questing.BotQuest[] standardQuests = new Models.Questing.BotQuest[0];
-            string filename = Singleton<LoggingUtil>.Instance.LoggingPath + "..\\Quests\\Standard\\" + locationID + ".json";
-            if (File.Exists(filename))
+            return QuestFolders
+                .Select(folder => Path.Combine(LoggingUtil.PluginDirectory, "Quests", folder))
+                .Where(Directory.Exists)
+                .SelectMany(directory => Directory.EnumerateFiles(directory, "*.json"))
+                .Select(filename => Path.GetFileNameWithoutExtension(filename))
+                .Distinct(StringComparer.OrdinalIgnoreCase);
+        }
+
+        public IEnumerable<BotQuest> GetCustomQuests(string locationID, Components.LocationData? map = null)
+        {
+            var logger = ManagedSingleton<LoggingUtil>.Instance;
+            if (string.IsNullOrWhiteSpace(locationID) || Path.GetFileName(locationID) != locationID)
             {
-                string errorMessage = "Cannot read standard quests for " + locationID;
-                try
-                {
-                    string json = File.ReadAllText(filename);
-                    TryDeserializeObject(json, errorMessage, out standardQuests);
-                }
-                catch (Exception e)
-                {
-                    Singleton<LoggingUtil>.Instance.LogError(e.Message);
-                    Singleton<LoggingUtil>.Instance.LogError(e.StackTrace);
-                    Singleton<LoggingUtil>.Instance.LogErrorToServerConsole(errorMessage);
-                }
+                yield break;
             }
 
-            Models.Questing.BotQuest[] customQuests = new Models.Questing.BotQuest[0];
-            filename = Singleton<LoggingUtil>.Instance.LoggingPath + "..\\Quests\\Custom\\" + locationID + ".json";
-            if (File.Exists(filename))
+            foreach (string folder in QuestFolders)
             {
-                string errorMessage = "Cannot read custom quests for " + locationID;
+                string filename = Path.Combine(LoggingUtil.PluginDirectory, "Quests", folder, locationID + ".json");
+                if (!File.Exists(filename))
+                {
+                    continue;
+                }
+
+                JArray accepted;
                 try
                 {
-                    string json = File.ReadAllText(filename);
-                    TryDeserializeObject(json, errorMessage, out customQuests);
+                    accepted = QuestDefinitionValidator.Filter(locationID, File.ReadAllText(filename),
+                        map == null ? null : id => map.FindSwitch(id) != null,
+                        map == null ? null : id => map.FindWorldInteractiveObjectsByID(id) != null,
+                        logger.LogWarning);
                 }
-                catch (Exception e)
+                catch (Exception exception)
                 {
-                    Singleton<LoggingUtil>.Instance.LogError(e.Message);
-                    Singleton<LoggingUtil>.Instance.LogError(e.StackTrace);
-                    Singleton<LoggingUtil>.Instance.LogErrorToServerConsole(errorMessage);
+                    logger.LogError($"Cannot read {folder} quests for {locationID}: {exception.Message}");
+                    continue;
+                }
+
+                foreach (var definition in accepted)
+                {
+                    BotQuest? quest = null;
+                    try
+                    {
+                        quest = definition.ToObject<BotQuest>();
+                    }
+                    catch (JsonException exception)
+                    {
+                        logger.LogError($"Cannot read {locationID} quest {definition["name"]}: {exception.Message}");
+                    }
+
+                    if (quest != null)
+                    {
+                        yield return quest;
+                    }
                 }
             }
-
-            return standardQuests.Concat(customQuests);
         }
 
         private string GetJson(string endpoint, string errorMessage)
@@ -251,7 +316,7 @@ namespace QuestingBots.Utils
                 {
                     lastException = e;
 
-                    Singleton<LoggingUtil>.Instance.LogWarning("Could not get data for " + endpoint);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Could not get data for " + endpoint);
                 }
 
                 if (json != null)
@@ -264,9 +329,8 @@ namespace QuestingBots.Utils
 
             if (json == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError(lastException.Message);
-                Singleton<LoggingUtil>.Instance.LogError(lastException.StackTrace);
-                Singleton<LoggingUtil>.Instance.LogErrorToServerConsole(errorMessage);
+                if (lastException != null) ManagedSingleton<LoggingUtil>.Instance.LogError(lastException.ToString());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogErrorToServerConsole(errorMessage);
             }
 
             return json!;
@@ -276,7 +340,7 @@ namespace QuestingBots.Utils
         {
             try
             {
-                if (json.Length == 0)
+                if (string.IsNullOrEmpty(json))
                 {
                     throw new InvalidCastException("Could deserialize an empty string to an object of type " + typeof(T).FullName);
                 }
@@ -296,19 +360,19 @@ namespace QuestingBots.Utils
                     }
                 }
 
-                obj = JsonConvert.DeserializeObject<T>(json, EftJsonConverters.SerializerSettings)!;
+                obj = JsonConvert.DeserializeObject<T>(json)!;
 
                 return true;
             }
             catch (Exception e)
             {
-                Singleton<LoggingUtil>.Instance.LogError(e.Message);
-                Singleton<LoggingUtil>.Instance.LogError(e.StackTrace);
-                Singleton<LoggingUtil>.Instance.LogErrorToServerConsole(errorMessage);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(e.Message);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(e.StackTrace);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogErrorToServerConsole(errorMessage);
             }
 
             obj = default(T)!;
-            if (obj == null)
+            if (obj == null && !typeof(T).IsArray)
             {
                 obj = (T)Activator.CreateInstance(typeof(T));
             }

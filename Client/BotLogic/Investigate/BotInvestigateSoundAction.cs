@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.BotLogic.BotMonitor.Monitors;
 using QuestingBots.Helpers;
@@ -64,11 +64,11 @@ namespace QuestingBots.BotLogic.Investigate
             {
                 if (!wasStuck)
                 {
-                    Singleton<LoggingUtil>.Instance.LogWarning(BotOwner.GetText() + " got stuck while investigating a nearby sound");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning(BotOwner.GetText() + " got stuck while investigating a nearby sound");
                 }
                 wasStuck = true;
 
-                ObjectiveManager.PauseRequest = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.FollowerBreakTime;
+                ObjectiveManager.PauseRequest = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.FollowerBreakTime;
                 restartStuckTimer();
             }
             else

@@ -1,4 +1,4 @@
-﻿using HarmonyLib;
+using HarmonyLib;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -10,7 +10,7 @@ namespace QuestingBots.Models
     {
         private string _fieldName;
         private Tout _defaultValue;
-        private FieldInfo? _fieldInfo = null;
+        private PropertyInfo? _fieldInfo = null;
 
         public AccessToolsLazyLoadField(string fieldName, Tout defaultValue)
         {
@@ -18,11 +18,11 @@ namespace QuestingBots.Models
             _defaultValue = defaultValue;
         }
 
-        private FieldInfo GetFieldInfo()
+        private PropertyInfo GetFieldInfo()
         {
             if (_fieldInfo == null)
             {
-                _fieldInfo = AccessTools.Field(typeof(Tin), _fieldName) ?? throw new MissingFieldException(typeof(Tin).FullName, _fieldName);
+                _fieldInfo = AccessTools.Property(typeof(Tin), _fieldName) ?? throw new MissingFieldException(typeof(Tin).FullName, _fieldName);
             }
 
             return _fieldInfo;

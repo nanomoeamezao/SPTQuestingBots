@@ -1,4 +1,4 @@
-﻿using EFT;
+using EFT;
 using QuestingBots.BehaviorExtensions;
 using QuestingBots.BotLogic.BotMonitor.Monitors;
 using QuestingBots.Components;
@@ -13,6 +13,8 @@ namespace QuestingBots.BotLogic.BotMonitor
 {
     public class BotMonitorController : MonoBehaviourDelayedUpdate
     {
+        public BotMonitorController(IntPtr pointer) : base(pointer) { }
+
         private BotOwner botOwner = null!;
         private bool _initComplete = false;
         private Dictionary<Type, AbstractBotMonitor> monitors = new Dictionary<Type, AbstractBotMonitor>();
@@ -23,7 +25,7 @@ namespace QuestingBots.BotLogic.BotMonitor
 
         public static BotMonitorController GetBotMonitorController(BotOwner botOwner)
         {
-            BotMonitorController botMonitorController = botOwner.gameObject.GetOrAddComponent<BotLogic.BotMonitor.BotMonitorController>();
+            BotMonitorController botMonitorController = botOwner.gameObject.GetComponents<BotLogic.BotMonitor.BotMonitorController>().FirstOrDefault(component => component.enabled) ?? botOwner.gameObject.AddComponent<BotLogic.BotMonitor.BotMonitorController>();
             botMonitorController.Init(botOwner);
 
             return botMonitorController;
@@ -59,7 +61,7 @@ namespace QuestingBots.BotLogic.BotMonitor
 
         protected void Start()
         {
-            monitors.Values.ExecuteForEach(monitor => monitor.Start());
+            foreach (var monitor in monitors.Values) monitor.Start();
         }
 
         protected void Update()
@@ -80,7 +82,7 @@ namespace QuestingBots.BotLogic.BotMonitor
                 return;
             }
 
-            monitors.Values.ExecuteForEach(monitor => monitor.UpdateAlways());
+            foreach (var monitor in monitors.Values) monitor.UpdateAlways();
 
             if (!objectiveManager.IsQuestingAllowed)
             {
@@ -88,12 +90,12 @@ namespace QuestingBots.BotLogic.BotMonitor
                 return;
             }
 
-            monitors.Values.ExecuteForEach(monitor => monitor.UpdateIfQuesting());
+            foreach (var monitor in monitors.Values) monitor.UpdateIfQuesting();
         }
 
         protected void OnDestroy()
         {
-            monitors.Values.ExecuteForEach(monitor => monitor.OnDestroy());
+            foreach (var monitor in monitors.Values) monitor.OnDestroy();
         }
 
         public T GetMonitor<T>() where T : AbstractBotMonitor

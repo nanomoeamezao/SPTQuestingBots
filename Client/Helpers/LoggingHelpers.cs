@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.Components;
 using System;
@@ -34,7 +34,7 @@ namespace QuestingBots.Helpers
                 return "[NULL PLAYER]";
             }
 
-            string nameText = Singleton<PlayerData>.Instantiated ? Singleton<PlayerData>.Instance.GetBotNameText(player) : player.name;
+            string nameText = QuestingBots.Utils.ManagedSingleton<PlayerData>.Instantiated ? QuestingBots.Utils.ManagedSingleton<PlayerData>.Instance.GetBotNameText(player) : player.name;
 
             return player.GetCorrectedNickname() + " (Name: " + nameText + ", Level: " + player.Profile.Info.Level.ToString() + ")";
         }

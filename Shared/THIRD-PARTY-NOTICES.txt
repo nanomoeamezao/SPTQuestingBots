@@ -1,0 +1,5 @@
+scavRaidSettings.json reproduces the map timing data from the SPT 4.1.0 location configuration.
+Single Player Tarkov server project, attributed to Refringe under CC BY-NC-SA 4.0.
+https://github.com/sp-tarkov/server-csharp/blob/f753d091131b1e4fcf3e2725ea5386c5aeadbf00/Libraries/SPTarkov.Server.Assets/SPT_Data/configs/location.json
+The maps object was moved to a standalone file for Questing Bots. Values are unchanged.
+See LICENSE.txt for the license text.

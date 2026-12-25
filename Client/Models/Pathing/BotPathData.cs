@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -73,16 +73,16 @@ namespace QuestingBots.Models.Pathing
                     Vector3? navMeshPosition = Singleton<GameWorld>.Instance.GetComponent<Components.LocationData>().FindNearestNavMeshPosition(bot.Position, 2);
                     if (!navMeshPosition.HasValue)
                     {
-                        Singleton<LoggingUtil>.Instance.LogError("Cannot find NavMesh position for " + bot.GetText());
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot find NavMesh position for " + bot.GetText());
                     }
                     else
                     {
                         float distance = Vector3.Distance(bot.Position, navMeshPosition.Value);
-                        Singleton<LoggingUtil>.Instance.LogError(bot.GetText() + " has an invalid path and is " + distance + "m from the NavMesh");
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(bot.GetText() + " has an invalid path and is " + distance + "m from the NavMesh");
 
                         if (distance > 0.05)
                         {
-                            Singleton<LoggingUtil>.Instance.LogError("Teleporting " + bot.GetText() + " to nearest NavMesh position...");
+                            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Teleporting " + bot.GetText() + " to nearest NavMesh position...");
                             bot.GetPlayer.Teleport(navMeshPosition.Value);
                         }
                     }
@@ -90,7 +90,7 @@ namespace QuestingBots.Models.Pathing
                     requiresUpdate = true;
                     reason = BotPathUpdateNeededReason.IncompletePath;
                 }
-                else if ((Status == UnityEngine.AI.NavMeshPathStatus.PathPartial) && (Time.time - LastSetTime > Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotPathing.IncompletePathRetryInterval))
+                else if ((Status == UnityEngine.AI.NavMeshPathStatus.PathPartial) && (Time.time - LastSetTime > QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotPathing.IncompletePathRetryInterval))
                 {
                     requiresUpdate = true;
                     reason = BotPathUpdateNeededReason.IncompletePath;
@@ -103,28 +103,28 @@ namespace QuestingBots.Models.Pathing
                 Vector3[] currentPath = bot.Mover.GetCurrentPath();
                 if (currentPath == null)
                 {
-                    //Singleton<LoggingUtil>.Instance.LogInfo(bot.GetText() + " has no EFT path. Updating path...");
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(bot.GetText() + " has no EFT path. Updating path...");
                     requiresUpdate = true;
                     reason = BotPathUpdateNeededReason.RefreshNeededPath;
                 }
 
                 if (!requiresUpdate && !Corners.Any())
                 {
-                    //Singleton<LoggingUtil>.Instance.LogInfo(bot.GetText() + " has no cached corners. Updating path...");
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(bot.GetText() + " has no cached corners. Updating path...");
                     requiresUpdate = true;
                     reason = BotPathUpdateNeededReason.RefreshNeededPath;
                 }
 
                 if (!requiresUpdate && Corners.Any() && !currentPath.Any())
                 {
-                    //Singleton<LoggingUtil>.Instance.LogInfo(bot.GetText() + " has no path set in EFT but has cached corners. Updating path...");
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(bot.GetText() + " has no path set in EFT but has cached corners. Updating path...");
                     requiresUpdate = true;
                     reason = BotPathUpdateNeededReason.RefreshNeededPath;
                 }
 
                 if (!requiresUpdate && Corners.Any() && currentPath.Any() && (currentPath.Last() != Corners.Last()))
                 {
-                    //Singleton<LoggingUtil>.Instance.LogInfo(bot.GetText() + " has been assigned a different path in EFT. Updating path...");
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(bot.GetText() + " has been assigned a different path in EFT. Updating path...");
                     requiresUpdate = true;
                     reason = BotPathUpdateNeededReason.RefreshNeededPath;
                 }
@@ -136,7 +136,7 @@ namespace QuestingBots.Models.Pathing
                 // Only update the path if the bot has moved from the start position set in the currently cached path. Otherwise, the path may
                 // constantly be recalculated as brain layers are switched. 
                 //float distanceFromStartPosition = Vector3.Distance(bot.Position, StartPosition);
-                //if (distanceFromStartPosition > Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotPathing.MaxStartPositionDiscrepancy)
+                //if (distanceFromStartPosition > QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotPathing.MaxStartPositionDiscrepancy)
                 {
                     updateCorners(target, reason == BotPathUpdateNeededReason.IncompletePath);
                 }
@@ -170,7 +170,7 @@ namespace QuestingBots.Models.Pathing
 
                 /*if (staticPaths.Any())
                 {
-                    Singleton<LoggingUtil>.Instance.LogInfo("Testing " + staticPaths.Count() + " static paths for " + bot.GetText() + "...");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Testing " + staticPaths.Count() + " static paths for " + bot.GetText() + "...");
                 }*/
 
                 foreach (StaticPathData staticPath in staticPaths)
@@ -186,10 +186,10 @@ namespace QuestingBots.Models.Pathing
                         StaticPathData combinedPath = Append(staticPath);
                         SetCorners(combinedPath.Corners);
 
-                        Singleton<LoggingUtil>.Instance.LogInfo("Using static path from " + staticPath.StartPosition + " to " + staticPath.TargetPosition + " for " + bot.GetText());
-                        //Singleton<LoggingUtil>.Instance.LogInfo("Path to Static Path: " + string.Join(", ", staticPathCorners));
-                        //Singleton<LoggingUtil>.Instance.LogInfo("Static Path: " + string.Join(", ", staticPath.Corners));
-                        //Singleton<LoggingUtil>.Instance.LogInfo("Combined Path: " + string.Join(", ", Corners));
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Using static path from " + staticPath.StartPosition + " to " + staticPath.TargetPosition + " for " + bot.GetText());
+                        //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Path to Static Path: " + string.Join(", ", staticPathCorners));
+                        //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Static Path: " + string.Join(", ", staticPath.Corners));
+                        //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Combined Path: " + string.Join(", ", Corners));
 
                         return;
                     }

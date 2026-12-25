@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.Components.Spawning;
 using QuestingBots.Controllers;
@@ -65,16 +65,16 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
         private bool isBotReadyToExtract()
         {
             // Prevent the bot from extracting too soon after it spawns
-            if (Time.time - BotOwner.ActivateTime < Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.ExtractionRequirements.MinAliveTime)
+            if (Time.time - BotOwner.ActivateTime < QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.ExtractionRequirements.MinAliveTime)
             {
                 return false;
             }
 
             // If the raid is about to end, make the bot extract
             float remainingRaidTime = RaidHelpers.GetRemainingRaidTimeSeconds();
-            if (remainingRaidTime < Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.ExtractionRequirements.MustExtractTimeRemaining)
+            if (remainingRaidTime < QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.ExtractionRequirements.MustExtractTimeRemaining)
             {
-                Singleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " is ready to extract because the raid will be over in " + remainingRaidTime + " seconds.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " is ready to extract because the raid will be over in " + remainingRaidTime + " seconds.");
                 return true;
             }
 
@@ -102,7 +102,7 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
             // Select a random number of total quests the bot must complete before it's allowed to extract
             if (minTotalQuestsForExtract == int.MaxValue)
             {
-                Configuration.MinMaxConfig minMax = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.ExtractionRequirements.TotalQuests * scalingFactor;
+                Configuration.MinMaxConfig minMax = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.ExtractionRequirements.TotalQuests * scalingFactor;
                 minTotalQuestsForExtract = random.Next((int)minMax.Min, (int)minMax.Max);
             }
 
@@ -110,10 +110,10 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
             int totalQuestsCompleted = BotOwner.NumberOfCompletedOrAchivedQuests();
             if (totalQuestsCompleted >= minTotalQuestsForExtract)
             {
-                Singleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " has completed " + totalQuestsCompleted + " quests and is ready to extract.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " has completed " + totalQuestsCompleted + " quests and is ready to extract.");
                 return true;
             }
-            //Singleton<LoggingUtil>.Instance.LogInfo(botOwner.GetText() + " has completed " + totalQuestsCompleted + "/" + minTotalQuestsForExtract + " quests");
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(botOwner.GetText() + " has completed " + totalQuestsCompleted + "/" + minTotalQuestsForExtract + " quests");
 
             return false;
         }
@@ -123,7 +123,7 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
             // Select a random number of EFT quests the bot must complete before it's allowed to extract
             if (minEFTQuestsForExtract == int.MaxValue)
             {
-                Configuration.MinMaxConfig minMax = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.ExtractionRequirements.EFTQuests * scalingFactor;
+                Configuration.MinMaxConfig minMax = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.ExtractionRequirements.EFTQuests * scalingFactor;
                 minEFTQuestsForExtract = random.Next((int)minMax.Min, (int)minMax.Max);
             }
 
@@ -131,10 +131,10 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
             int EFTQuestsCompleted = BotOwner.NumberOfCompletedOrAchivedEFTQuests();
             if (EFTQuestsCompleted >= minEFTQuestsForExtract)
             {
-                Singleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " has completed " + EFTQuestsCompleted + " EFT quests and is ready to extract.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " has completed " + EFTQuestsCompleted + " EFT quests and is ready to extract.");
                 return true;
             }
-            //Singleton<LoggingUtil>.Instance.LogInfo(botOwner.GetText() + " has completed " + EFTQuestsCompleted + "/" + minEFTQuestsForExtract + " EFT quests");
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(botOwner.GetText() + " has completed " + EFTQuestsCompleted + "/" + minEFTQuestsForExtract + " EFT quests");
 
             return false;
         }

@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.Components;
 using QuestingBots.Helpers;
@@ -6,7 +6,7 @@ using QuestingBots.Models.DebugGizmos.DebugInfo;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
+using StringBuilder = Il2CppSystem.Text.StringBuilder;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.AI;
@@ -43,12 +43,12 @@ namespace QuestingBots.Models.DebugGizmos
 
         public override bool ReadyToDispose()
         {
-            if (!Singleton<PlayerData>.Instantiated)
+            if (!QuestingBots.Utils.ManagedSingleton<PlayerData>.Instantiated)
             {
                 return false;
             }
 
-            Player? botPlayer = Singleton<PlayerData>.Instance.GetPlayer(DebugInfoSource.NetId);
+            Player? botPlayer = QuestingBots.Utils.ManagedSingleton<PlayerData>.Instance.GetPlayer(DebugInfoSource.NetId);
             return (botPlayer == null) || !botPlayer.HealthController.IsAlive;
         }
 
@@ -87,7 +87,7 @@ namespace QuestingBots.Models.DebugGizmos
                 return;
             }
 
-            if (!Singleton<PlayerData>.Instantiated)
+            if (!QuestingBots.Utils.ManagedSingleton<PlayerData>.Instantiated)
             {
                 return;
             }
@@ -111,7 +111,7 @@ namespace QuestingBots.Models.DebugGizmos
 
         private string createOverlayText(string markerName, Vector3 markerPosition, NavMeshPathStatus? pathStatus)
         {
-            Player? botPlayer = Singleton<PlayerData>.Instance.GetPlayer(DebugInfoSource.NetId);
+            Player? botPlayer = QuestingBots.Utils.ManagedSingleton<PlayerData>.Instance.GetPlayer(DebugInfoSource.NetId);
 
             StringBuilder sb = new StringBuilder();
             sb.AppendLabeledValue(markerName, markerPosition.ToString(), Color.white, Color.white);

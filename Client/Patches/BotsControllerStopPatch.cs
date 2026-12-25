@@ -1,9 +1,10 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.Components;
+using QuestingBots.Components.Spawning;
 using QuestingBots.Controllers;
 using QuestingBots.Utils.Benchmarking;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -23,24 +24,36 @@ namespace QuestingBots.Patches
         [PatchPostfix]
         protected static void PatchPostfix()
         {
-            // Stop updating debug overlays
-            if (Singleton<GameWorld>.Instance.gameObject.TryGetComponent(out Components.DebugData debugController))
+            BotObjectiveManagerFactory.Clear();
+            BotGenerator.EndRaid();
+            var world = Singleton<GameWorld>.Instance;
+            if (world == null)
             {
-                //Singleton<LoggingUtil>.Instance.LogInfo("Disabling " + debugController.GetType().FullName + "...");
+                RemoveCommonGameWorldComponents();
+                BotJobAssignmentController.Clear();
+                BotRegistrationManager.Clear();
+                BotLogic.HiveMind.BotHiveMindMonitor.Clear();
+                return;
+            }
+
+            // Stop updating debug overlays
+            if (world.gameObject.TryGetComponent(out Components.DebugData debugController))
+            {
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Disabling " + debugController.GetType().FullName + "...");
                 debugController.enabled = false;
             }
 
             RemoveCommonGameWorldComponents();
 
             // Disable all bot generators
-            foreach (Components.Spawning.BotGenerator botGenerator in Singleton<GameWorld>.Instance.gameObject.GetComponents(typeof(Components.Spawning.BotGenerator)))
+            foreach (Components.Spawning.BotGenerator botGenerator in world.gameObject.GetComponents<BotGenerator>())
             {
-                //Singleton<LoggingUtil>.Instance.LogInfo("Disabling " + botGenerator.GetType().FullName + "...");
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Disabling " + botGenerator.GetType().FullName + "...");
                 botGenerator.enabled = false;
             }
 
             // Write all log files
-            if (Singleton<GameWorld>.Instance.GetComponent<Components.BotQuestBuilder>().HaveQuestsBeenBuilt)
+            if (world.GetComponent<Components.BotQuestBuilder>()?.HaveQuestsBeenBuilt == true)
             {
                 long timestamp = DateTime.Now.ToFileTimeUtc();
 
@@ -62,9 +75,9 @@ namespace QuestingBots.Patches
 
         public static void RemoveCommonGameWorldComponents()
         {
-            if (Singleton<PlayerData>.Instance != null)
+            if (QuestingBots.Utils.ManagedSingleton<PlayerData>.Instance != null)
             {
-                Singleton<PlayerData>.Release(Singleton<PlayerData>.Instance);
+                QuestingBots.Utils.ManagedSingleton<PlayerData>.Release();
             }
         }
     }

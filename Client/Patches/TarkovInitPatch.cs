@@ -1,4 +1,6 @@
-﻿using BepInEx.Bootstrap;
+using QuestingBots.BehaviorExtensions;
+using BepInEx;
+using System.Diagnostics;
 using Comfort.Common;
 using EFT;
 using EFT.AssetsManager;
@@ -8,7 +10,7 @@ using QuestingBots.ExternalMods;
 using QuestingBots.Helpers;
 using QuestingBots.Models;
 using QuestingBots.Utils;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -28,47 +30,45 @@ namespace QuestingBots.Patches
         [PatchPostfix]
         protected static void PatchPostfix(TarkovApplication __instance, IAssetsManager assetsManager, InputTree inputTree)
         {
-            checkSPTVersion();
-
-            ExternalModHandler.CheckForExternalMods();
-
-            addQuestingBotsBrainLayers();
-
-            __instance.GetOrAddComponent<QuestValidationComponent>();
+            QuestingBotsPlugin.FinishGameInitialization(() =>
+            {
+                CheckGameVersion();
+                ExternalModHandler.CheckForExternalMods();
+                addQuestingBotsBrainLayers();
+                __instance.gameObject.GetOrAddManagedComponent<QuestValidationComponent>();
+            });
         }
 
-        private static void checkSPTVersion()
+        private static void CheckGameVersion()
         {
-            SemanticVersionRange sptValidRange = SemanticVersionRange.Parse(ModInfo.SPT_VERSION_COMPATIBILITY);
-            System.Version MinVersion = sptValidRange.MinVersion;
-            System.Version MaxVersion = sptValidRange.MaxVersion;
-
-            if (Helpers.GameCompatibilityCheckHelper.IsSPTWithinVersionRange(MinVersion, MaxVersion, out string currentVersion))
+            int build = FileVersionInfo.GetVersionInfo(BepInEx.Paths.ExecutablePath).FilePrivatePart;
+            if (build != 48982)
             {
-                return;
+                throw new InvalidOperationException($"Questing Bots requires EFT 48982. Current build is {build}");
             }
 
-            string errorMessage = "Could not load " + ModInfo.MODNAME + " because it requires SPT between version " + MinVersion.ToString() + " and " + MaxVersion.ToString();
-            errorMessage += ". The current version is " + currentVersion + ".";
-
-            Chainloader.DependencyErrors.Add(errorMessage);
+            SemanticVersionRange supported = SemanticVersionRange.Parse(ModInfo.SPT_VERSION_COMPATIBILITY);
+            if (!GameCompatibilityCheckHelper.IsSPTWithinVersionRange(supported.MinVersion, supported.MaxVersion, out string current))
+            {
+                throw new InvalidOperationException($"Questing Bots {ModInfo.MOD_VERSION} requires SPT 5.0.0. Current SPT is {current}");
+            }
         }
 
         private static void addQuestingBotsBrainLayers()
         {
-            if (!Singleton<ConfigUtil>.Instance.CurrentConfig.Enabled)
+            if (!QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Enabled)
             {
                 return;
             }
 
             if (ExternalModHandler.SAINModInfo.IsInstalled)
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("SAIN detected. Adjusting Questing Bots brain layer priorities...");
-                BotBrainHelpers.AddQuestingBotsBrainLayers(Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BrainLayerPriorities.WithSAIN);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("SAIN detected. Adjusting Questing Bots brain layer priorities...");
+                BotBrainHelpers.AddQuestingBotsBrainLayers(QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BrainLayerPriorities.WithSAIN);
             }
             else
             {
-                BotBrainHelpers.AddQuestingBotsBrainLayers(Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BrainLayerPriorities.WithoutSAIN);
+                BotBrainHelpers.AddQuestingBotsBrainLayers(QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BrainLayerPriorities.WithoutSAIN);
             }
         }
     }

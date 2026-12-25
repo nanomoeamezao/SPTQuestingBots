@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -27,7 +27,7 @@ namespace QuestingBots.Helpers
             float minExtent = Math.Min(Math.Min(bounds.size.x, bounds.size.x), bounds.size.x) / 2;
             if (minExtent < radius)
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("Radius " + radius + " is larger than min bounds extent " + minExtent + " of size " + bounds.size);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Radius " + radius + " is larger than min bounds extent " + minExtent + " of size " + bounds.size);
 
                 return Enumerable.Empty<Vector3>();
             }
@@ -84,8 +84,8 @@ namespace QuestingBots.Helpers
 
             if (!navMeshPoints.Any())
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Could not find any NavMesh points from " + colliderTestPoints.Count() + " test points using radius " + searchRadius + "m");
-                Singleton<LoggingUtil>.Instance.LogWarning("Test points: " + string.Join(",", colliderTestPoints));
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Could not find any NavMesh points from " + colliderTestPoints.Count() + " test points using radius " + searchRadius + "m");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Test points: " + string.Join(",", colliderTestPoints));
             }
 
             return navMeshPoints;

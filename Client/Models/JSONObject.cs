@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using QuestingBots.Utils;
@@ -72,7 +72,7 @@ namespace QuestingBots.Models
                 }
                 catch (Exception)
                 {
-                    Singleton<LoggingUtil>.Instance.LogError("Cannot convert JArray to " + matchingProperties[0].PropertyType.FullName + " for property " + jsonPropertyName + " of type " + type.FullName);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot convert JArray to " + matchingProperties[0].PropertyType.FullName + " for property " + jsonPropertyName + " of type " + type.FullName);
                     throw;
                 }
             }
@@ -92,14 +92,14 @@ namespace QuestingBots.Models
                 }
                 catch (Exception)
                 {
-                    Singleton<LoggingUtil>.Instance.LogError("Cannot convert JObject to " + matchingProperties[0].PropertyType.FullName + " for property " + jsonPropertyName + " of type " + type.FullName);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot convert JObject to " + matchingProperties[0].PropertyType.FullName + " for property " + jsonPropertyName + " of type " + type.FullName);
                     throw;
                 }
             }
 
             matchingProperties[0].SetValue(this, val);
 
-            //Singleton<LoggingUtil>.Instance.LogInfo("Set value of " + jsonPropertyName + " for " + type.FullName + " object to " + val);
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Set value of " + jsonPropertyName + " for " + type.FullName + " object to " + val);
         }
     }
 }

@@ -1,10 +1,9 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.BotLogic.BotMonitor;
 using QuestingBots.Components;
 using QuestingBots.Controllers;
 using QuestingBots.Utils;
-using SPT.Custom.CustomAI;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -23,14 +22,7 @@ namespace QuestingBots.Helpers
 
             // --- From BotsGroup.GetGroupAndSetEnemies ---
             EPlayerSide side = initialBot.Profile.Info.Side;
-
-            List<BotOwner> list = new List<BotOwner>();
-            foreach (BotOwner botOwner in botSpawner.GetBotEnemiesList(initialBot))
-            {
-                list.Add(botOwner);
-            }
-
-            BotsGroup group = new BotsGroup(zone, botSpawner.BotGame, initialBot, list, botSpawner._deadBodiesController, botSpawner._allPlayers, true);
+            BotsGroup group = new BotsGroup(zone, botSpawner.BotGame, initialBot, botSpawner._deadBodiesController, true);
             group.TargetMembersCount = targetMembersCount;
             botSpawner.Groups.Add(zone, side, group, true);
             // ------------------------------------------
@@ -137,34 +129,22 @@ namespace QuestingBots.Helpers
                 return;
             }
 
-            IPlayer[] enemyMatches = playerGroup.Enemies
-                    .Where(e => e.Key.Profile.Id == playerToAlly.Profile.Id)
-                    .Select(e => e.Key)
-                    .ToArray();
-
-            List<BotOwner> groupMemberList = playerGroup.GetAllMembers();
-            string groupMembersText = string.Join(", ", groupMemberList.Select(m => m.GetText()));
-
-            foreach (IPlayer remainingEnemy in enemyMatches)
+            if (playerGroup.IsAlly(playerToAlly))
             {
-                if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.BotHostilityChanges))
-                {
-                    Singleton<LoggingUtil>.Instance.LogDebug("Group containing " + groupMembersText + " has paused their hostility with " + remainingEnemy.GetText());
-                }
-
-                playerGroup.RemoveEnemy(remainingEnemy);
+                return;
             }
 
-            Player otherPlayer = playerToAlly.GetPlayer();
-            if (!playerGroup.Allies.Contains(otherPlayer))
+            playerGroup.SetHostility(playerToAlly, BotHostilityStatus.Ally, "Questing Bots temporary alliance");
+            if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.BotHostilityChanges))
             {
-                if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.BotHostilityChanges))
-                {
-                    Singleton<LoggingUtil>.Instance.LogDebug("Group containing " + groupMembersText + " is temporarily allied with " + otherPlayer.GetText());
-                }
-
-                playerGroup.AddAlly(otherPlayer);
+                string members = string.Join(", ", playerGroup._members.Select(member => member.GetText()));
+                ManagedSingleton<LoggingUtil>.Instance.LogDebug("Group containing " + members + " is temporarily allied with " + playerToAlly.GetText());
             }
+        }
+
+        public static void SetHostility(this BotsGroup group, IPlayer player, BotHostilityStatus status, string reason)
+        {
+            group.BotGroupHostility.UpdatePlayerHostilityCollection(player, new HostilityEvaluationResult(status, reason));
         }
 
         public static bool CanUsePatrolWay(this BotOwner bot, PatrolWay way)

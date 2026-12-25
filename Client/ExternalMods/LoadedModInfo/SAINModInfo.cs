@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using DrakiaXYZ.BigBrain.Brains;
 using EFT;
 using HarmonyLib;
@@ -20,6 +20,9 @@ namespace QuestingBots.ExternalMods.LoadedModInfo
     {
         public override string GUID { get; } = "me.sol.sain";
 
+        private static readonly Type? _extractSettingsRoot = Type.GetType("SAIN.Preset.Shared.GlobalSettings.GlobalSettingsClass, SAIN.Preset.Shared");
+        private bool _loggedExtractionFallback;
+
         private Dictionary<string, int> minimumBrainLayerPrioritiesForBrains = new Dictionary<string, int>();
         private Dictionary<string, MinMaxConfig> searchTimeAfterCombatForBrains = new Dictionary<string, MinMaxConfig>();
 
@@ -31,11 +34,14 @@ namespace QuestingBots.ExternalMods.LoadedModInfo
             {
                 CanUseInterop = true;
 
-                ForceSainToDetectQuestingBots();
+                if (ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.Enabled)
+                {
+                    ForceSainToDetectQuestingBots();
+                }
             }
             else
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("SAIN Interop not detected. Will instruct bots to extract using vanilla EFT behavior.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("SAIN Interop not detected. Will instruct bots to extract using vanilla EFT behavior.");
             }
 
             return CanUseInterop;
@@ -43,33 +49,64 @@ namespace QuestingBots.ExternalMods.LoadedModInfo
 
         private void ForceSainToDetectQuestingBots()
         {
-            Type sainModDetection = Type.GetType("SAIN.ModDetection, SAIN");
+            Type? sainModDetection = Type.GetType("SAIN.ModDetection, SAIN");
             if (sainModDetection == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Cannot find type SAIN.ModDetection");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot find type SAIN.ModDetection");
                 return;
             }
 
             PropertyInfo questingBotsLoadedProperty = AccessTools.Property(sainModDetection, "QuestingBotsLoaded");
             if (questingBotsLoadedProperty == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Cannot find property SAIN.ModDetection.QuestingBotsLoaded");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot find property SAIN.ModDetection.QuestingBotsLoaded");
                 return;
             }
 
 
-            bool currentValue = (bool)questingBotsLoadedProperty.GetValue(null);
+            bool currentValue = questingBotsLoadedProperty.GetValue(null) is true;
             if (!currentValue)
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Forcing SAIN to detect Questing Bots");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Forcing SAIN to detect Questing Bots");
                 questingBotsLoadedProperty.SetValue(null, true);
             }
         }
 
+        private string? GetExtractionFallbackReason()
+        {
+            if (!SAINInterop.CanExtract())
+            {
+                return "SAIN extraction API is incompatible. Install the matching SAIN 4.5.1 build.";
+            }
+
+            var settings = _extractSettingsRoot?.GetField("Instance")?.GetValue(null);
+            var general = settings?.GetType().GetField("General")?.GetValue(settings);
+            var extract = general?.GetType().GetField("Extract")?.GetValue(general);
+            var toggle = extract?.GetType().GetField("SAIN_EXTRACT_TOGGLE")?.GetValue(extract);
+            return toggle switch
+            {
+                true => null,
+                false => "SAIN extraction is disabled. To use it, enable SAIN Extract Behavior and restart the game.",
+                _ => "SAIN extraction settings could not be read. Install the matching SAIN 4.5.1 build.",
+            };
+        }
+
         public override AbstractExtractFunction CreateExtractFunction(BotOwner _botOwner)
         {
-            if (!CanUseInterop || !Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.ExtractionRequirements.UseSAINForExtracting)
+            if (!CanUseInterop || !QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.ExtractionRequirements.UseSAINForExtracting)
             {
+                return base.CreateExtractFunction(_botOwner);
+            }
+
+            var fallbackReason = GetExtractionFallbackReason();
+            if (fallbackReason is not null)
+            {
+                if (!_loggedExtractionFallback)
+                {
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning($"Using EFT extraction. {fallbackReason}");
+                    _loggedExtractionFallback = true;
+                }
+
                 return base.CreateExtractFunction(_botOwner);
             }
 
@@ -93,10 +130,10 @@ namespace QuestingBots.ExternalMods.LoadedModInfo
                 return searchTime;
             }
 
-            MinMaxConfig minMax = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.SearchTimeAfterCombat.PrioritizedQuesting;
-            if (GetMinimumLayerPriority(brainName) > Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BrainLayerPriorities.WithSAIN.Questing)
+            MinMaxConfig minMax = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.SearchTimeAfterCombat.PrioritizedQuesting;
+            if (GetMinimumLayerPriority(brainName) > QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BrainLayerPriorities.WithSAIN.Questing)
             {
-                minMax = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.SearchTimeAfterCombat.PrioritizedSAIN;
+                minMax = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.SearchTimeAfterCombat.PrioritizedSAIN;
             }
 
             searchTimeAfterCombatForBrains.Add(brainName, minMax);
@@ -134,7 +171,7 @@ namespace QuestingBots.ExternalMods.LoadedModInfo
             }
             else
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("No SAIN brain layers found for brain type " + brainName);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("No SAIN brain layers found for brain type " + brainName);
             }
 
             return -1;

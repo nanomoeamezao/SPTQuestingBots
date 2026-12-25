@@ -28,7 +28,7 @@ namespace QuestingBots.BotLogic.EftActions
         protected virtual void Update_CustomLogic(DrakiaXYZ.BigBrain.Brains.CustomLayer.ActionData data) { }
         public override void Update(DrakiaXYZ.BigBrain.Brains.CustomLayer.ActionData data)
         {
-            baseAction.UpdateNodeByMain(data);
+            UpdateBaseAction();
             Update_CustomLogic(data);
         }
     }

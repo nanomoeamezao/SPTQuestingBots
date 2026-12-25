@@ -28,7 +28,6 @@ namespace QuestingBots.BotLogic.Objective
         {
             base.Start();
 
-            BotOwner.PatrollingData.Pause();
 
             StartActionElapsedTime();
         }
@@ -37,7 +36,6 @@ namespace QuestingBots.BotLogic.Objective
         {
             base.Stop();
 
-            BotOwner.PatrollingData.Unpause();
 
             PauseActionElapsedTime();
 
@@ -51,7 +49,7 @@ namespace QuestingBots.BotLogic.Objective
 
         public override void Update(DrakiaXYZ.BigBrain.Brains.CustomLayer.ActionData data)
         {
-            UpdateBaseAction(data);
+            UpdateBaseAction();
 
             // While the bot is moving to the ambush position, have it look where it's going. Once at the ambush position, have it look to the
             // a specific location if defined by the quest. Otherwise, have it look where it just came from. 

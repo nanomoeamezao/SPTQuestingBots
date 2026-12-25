@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.BotLogic.BotMonitor;
 using QuestingBots.Helpers;
@@ -40,7 +40,7 @@ namespace QuestingBots.BotLogic.Objective
 
             if (!IsWorldInteractiveObjectAllowedToBeUnlocked())
             {
-                Singleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " cannot unlock " + DesiredWorldInteractiveObject!.Id);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " cannot unlock " + DesiredWorldInteractiveObject!.Id);
                 ObjectiveManager.FailObjective();
                 return;
             }
@@ -82,7 +82,7 @@ namespace QuestingBots.BotLogic.Objective
 
             if (DesiredWorldInteractiveObject == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError("WorldInteractiveObject no longer exists");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("WorldInteractiveObject no longer exists");
                 ObjectiveManager.FailObjective();
 
                 return;
@@ -90,7 +90,7 @@ namespace QuestingBots.BotLogic.Objective
 
             if (!ObjectiveManager.Position.HasValue)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Cannot go to a null position");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot go to a null position");
                 ObjectiveManager.FailObjective();
 
                 return;
@@ -101,7 +101,7 @@ namespace QuestingBots.BotLogic.Objective
             // If the switch has already been toggled, there is nothing else for the bot to do
             if (DesiredWorldInteractiveObject.DoorState == DesiredInteractionType.DesiredDoorState())
             {
-                Singleton<LoggingUtil>.Instance.LogWarning(DesiredWorldInteractiveObject.Id + " has already been " + InteractionVerbPastTense);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning(DesiredWorldInteractiveObject.Id + " has already been " + InteractionVerbPastTense);
                 ObjectiveManager.CompleteObjective();
 
                 return;

@@ -1,54 +1,37 @@
-﻿using EFT;
-using HarmonyLib;
+using EFT;
 using QuestingBots.Helpers;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System;
-using System.Collections.Generic;
 using System.Reflection;
-using System.Reflection.Emit;
-using System.Text;
 
 namespace QuestingBots.Patches
 {
     public class PatrolStatusSetPatch : ModulePatch
     {
-        protected override MethodBase GetTargetMethod()
+        [ThreadStatic]
+        internal static IntPtr ProtectedOwner;
+
+        protected override MethodBase GetTargetMethod() => typeof(PatrollingData).GetProperty(nameof(PatrollingData.Status))!.SetMethod!;
+
+        [PatchPrefix]
+        protected static void PatchPrefix(PatrollingData __instance, out IntPtr __state)
         {
-            return typeof(PatrollingData).GetProperty("Status", BindingFlags.Public | BindingFlags.Instance).GetSetMethod();
+            __state = ProtectedOwner;
+            var bot = __instance._owner;
+            ProtectedOwner = bot != null && bot.Brain != null &&
+                (bot.IsUsingQuestingBotsBrainLayer() || (bot.GetActiveLayerName() == "Looting" && bot.IsAllowedToQuest()))
+                ? bot.Pointer : IntPtr.Zero;
         }
 
-        [PatchTranspiler]
-        protected static IEnumerable<CodeInstruction> PatchTranspiler(IEnumerable<CodeInstruction> originalInstructions)
-        {
-            MethodInfo originalStopMethod = AccessTools.Method(typeof(BotOwner), nameof(BotOwner.StopMove));
-            MethodInfo newStopMethod = AccessTools.Method(typeof(PatrolStatusSetPatch), nameof(stopIfNotQuesting));
+        [PatchFinalizer]
+        protected static void PatchFinalizer(IntPtr __state) => ProtectedOwner = __state;
+    }
 
-            foreach (CodeInstruction originalInstruction in originalInstructions)
-            {
-                if ((originalInstruction.opcode == OpCodes.Callvirt) && ((MethodInfo)originalInstruction.operand == originalStopMethod))
-                {
-                    yield return new CodeInstruction(OpCodes.Call, newStopMethod);
-                    continue;
-                }
+    public class PatrolStopMovePatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod() => typeof(BotOwner).GetMethod(nameof(BotOwner.StopMove), Type.EmptyTypes)!;
 
-                yield return originalInstruction;
-            }
-        }
-
-        private const string LOOTING_BOTS_LAYER_NAME = "Looting";
-        private static void stopIfNotQuesting(BotOwner bot)
-        {
-            if (bot.IsUsingQuestingBotsBrainLayer())
-            {
-                return;
-            }
-
-            if ((bot.GetActiveLayerName() == LOOTING_BOTS_LAYER_NAME) && bot.IsAllowedToQuest())
-            {
-                return;
-            }
-
-            bot.StopMove();
-        }
+        [PatchPrefix]
+        protected static bool PatchPrefix(BotOwner __instance) => PatrolStatusSetPatch.ProtectedOwner != __instance.Pointer;
     }
 }

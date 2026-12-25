@@ -1,4 +1,4 @@
-﻿using EFT;
+using EFT;
 using QuestingBots.ExternalMods;
 using QuestingBots.ExternalMods.Functions.Multiplayer;
 using QuestingBots.Models.DebugGizmos.DebugInfo;
@@ -11,6 +11,8 @@ namespace QuestingBots.Components
 {
     public class PlayerData : MonoBehaviour
     {
+        public PlayerData(IntPtr pointer) : base(pointer) { }
+
         private AbstractMultiplayerFunctions multiPlayerFunctions = null!;
         private Dictionary<int, IBotDebugStaticInfo> botDebugInfo = new Dictionary<int, IBotDebugStaticInfo>();
 
@@ -32,6 +34,14 @@ namespace QuestingBots.Components
             }
 
             botDebugInfo.Add(bot.Id, info);
+        }
+
+        internal void UnregisterBotDebugInfo(int netId, IBotDebugStaticInfo info)
+        {
+            if (botDebugInfo.TryGetValue(netId, out var registeredInfo) && ReferenceEquals(info, registeredInfo))
+            {
+                botDebugInfo.Remove(netId);
+            }
         }
 
         public void IsRegistered(Player bot) => IsRegistered(bot.Id);

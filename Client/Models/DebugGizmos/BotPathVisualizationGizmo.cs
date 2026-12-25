@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -46,12 +46,12 @@ namespace QuestingBots.Models.DebugGizmos
 
         public override bool ReadyToDispose()
         {
-            if (!Singleton<PlayerData>.Instantiated)
+            if (!QuestingBots.Utils.ManagedSingleton<PlayerData>.Instantiated)
             {
                 return false;
             }
 
-            Player? botPlayer = Singleton<PlayerData>.Instance.GetPlayer(DebugInfoSource.NetId);
+            Player? botPlayer = QuestingBots.Utils.ManagedSingleton<PlayerData>.Instance.GetPlayer(DebugInfoSource.NetId);
             return (botPlayer == null) || !botPlayer.HealthController.IsAlive;
         }
 

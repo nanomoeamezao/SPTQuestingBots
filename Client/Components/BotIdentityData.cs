@@ -1,4 +1,5 @@
-﻿using Comfort.Common;
+using QuestingBots.BehaviorExtensions;
+using Comfort.Common;
 using EFT;
 using EFT.Ballistics;
 using QuestingBots.Components.Spawning;
@@ -17,6 +18,8 @@ namespace QuestingBots.Components
 {
     public class BotIdentityData : MonoBehaviour
     {
+        public BotIdentityData(IntPtr pointer) : base(pointer) { }
+
         private BotOwner _botOwner = null!;
         private bool _initComplete = false;
 
@@ -25,7 +28,7 @@ namespace QuestingBots.Components
 
         public static BotIdentityData GetBotIdentityData(BotOwner botOwner)
         {
-            BotIdentityData botIdentityData = botOwner.gameObject.GetOrAddComponent<BotIdentityData>();
+            BotIdentityData botIdentityData = botOwner.gameObject.GetComponents<BotIdentityData>().FirstOrDefault(component => component.enabled) ?? botOwner.gameObject.AddComponent<BotIdentityData>();
             botIdentityData.Init(botOwner);
 
             return botIdentityData;
@@ -37,7 +40,7 @@ namespace QuestingBots.Components
 
             _botOwner = botOwner;
 
-            StartCoroutine(activateBot());
+            this.StartManagedCoroutine(activateBot());
 
             _initComplete = true;
         }
@@ -47,7 +50,7 @@ namespace QuestingBots.Components
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.BotInitialization))
             {
                 string roleName = _botOwner.Profile.Info.Settings.Role.ToString();
-                Singleton<LoggingUtil>.Instance.LogInfo("Initial spawn type for bot " + _botOwner.GetText() + ": " + roleName);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Initial spawn type for bot " + _botOwner.GetText() + ": " + roleName);
             }
 
             // Spread out the work to reduce the performance impact
@@ -94,7 +97,7 @@ namespace QuestingBots.Components
 
         private void registerBotAsHumanPlayer()
         {
-            if (!Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.Enabled)
+            if (!QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.Enabled)
             {
                 return;
             }
@@ -114,8 +117,8 @@ namespace QuestingBots.Components
             }
             catch (Exception ex)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Could not delete player " + player.GetText() + ": " + ex.Message);
-                Singleton<LoggingUtil>.Instance.LogError(ex.StackTrace);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Could not delete player " + player.GetText() + ": " + ex.Message);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(ex.StackTrace);
             }
         }
 
@@ -143,7 +146,7 @@ namespace QuestingBots.Components
         {
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.BotInitialization))
             {
-                Singleton<LoggingUtil>.Instance.LogDebug("Adjusting EFT bot counts for " + _botOwner.GetText() + "...");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Adjusting EFT bot counts for " + _botOwner.GetText() + "...");
             }
 
             BotSpawner botSpawnerClass = Singleton<IBotGame>.Instance.BotsController.BotSpawner;
@@ -170,7 +173,7 @@ namespace QuestingBots.Components
 
         private bool shouldMakeBotGroupHostileTowardAllBosses()
         {
-            float chance = Singleton<ConfigUtil>.Instance.CurrentConfig.ChanceOfBeingHostileTowardBosses.GetValue(BotType) ?? 0;
+            float chance = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.ChanceOfBeingHostileTowardBosses.GetValue(BotType) ?? 0;
 
             System.Random random = new System.Random();
             if (random.Next(1, 100) <= chance)

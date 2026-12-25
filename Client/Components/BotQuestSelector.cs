@@ -1,4 +1,5 @@
-﻿using Comfort.Common;
+using QuestingBots.BehaviorExtensions;
+using Comfort.Common;
 using EFT;
 using EFT.Interactive;
 using QuestingBots.Controllers;
@@ -18,6 +19,8 @@ namespace QuestingBots.Components
 {
     public class BotQuestSelector : BehaviorExtensions.MonoBehaviourDelayedUpdate
     {
+        public BotQuestSelector(IntPtr pointer) : base(pointer) { }
+
         private BotOwner _botOwner = null!;
         private ExfiltrationPoint? _exfiltrationPoint = null;
         private IBotJobAssignmentCreationJob? assignmentCreationJob = null;
@@ -26,7 +29,7 @@ namespace QuestingBots.Components
 
         public static BotQuestSelector GetBotQuestSelector(BotOwner botOwner)
         {
-            BotQuestSelector botQuestSelector = botOwner.gameObject.GetOrAddComponent<BotQuestSelector>();
+            BotQuestSelector botQuestSelector = botOwner.gameObject.GetComponents<BotQuestSelector>().FirstOrDefault(component => component.enabled) ?? botOwner.gameObject.AddComponent<BotQuestSelector>();
             botQuestSelector.Init(botOwner);
 
             return botQuestSelector;
@@ -58,7 +61,7 @@ namespace QuestingBots.Components
                 return;
             }
 
-            //Singleton<LoggingUtil>.Instance.LogInfo(botOwner.GetText() + " has selected " + furthestPoint.Key.Settings.Name + " as its furthest exfil point (" + furthestPoint.Value + "m)");
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(botOwner.GetText() + " has selected " + furthestPoint.Key.Settings.Name + " as its furthest exfil point (" + furthestPoint.Value + "m)");
         }
 
         public void RefreshExfiltrationPointForQuesting()
@@ -66,12 +69,12 @@ namespace QuestingBots.Components
             BotObjectiveManager? objectiveManager = _botOwner.GetObjectiveManager();
             if (objectiveManager == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Cannot retrieve BotObjectiveManager for " + _botOwner.GetText());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot retrieve BotObjectiveManager for " + _botOwner.GetText());
                 return;
             }
 
             float maxDistanceBetweenExfils = Singleton<GameWorld>.Instance.GetComponent<Components.LocationData>().GetMaxDistanceBetweenExfils();
-            float minDistanceToSwitchExfil = maxDistanceBetweenExfils * Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.ExfilReachedMinFraction;
+            float minDistanceToSwitchExfil = maxDistanceBetweenExfils * QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.ExfilReachedMinFraction;
 
             // If the bot is close to its selected exfil (only used for quest selection), select a new one
             float? distanceToExfilPoint = DistanceToExfiltrationPointForQuesting();
@@ -105,7 +108,7 @@ namespace QuestingBots.Components
         {
             if (!NewAssignmentReady)
             {
-                Singleton<LoggingUtil>.Instance.LogWarning(_botOwner.GetText() + " tried accepting a new assignment that was not ready");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning(_botOwner.GetText() + " tried accepting a new assignment that was not ready");
                 return;
             }
 
@@ -128,7 +131,7 @@ namespace QuestingBots.Components
             
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
             {
-                Singleton<LoggingUtil>.Instance.LogInfo(_botOwner.GetText() + " has been interrupted for a new assignment: " + newAssignment.ToString());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(_botOwner.GetText() + " has been interrupted for a new assignment: " + newAssignment.ToString());
             }
 
             return true;
@@ -177,14 +180,14 @@ namespace QuestingBots.Components
             {
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                 {
-                    Singleton<LoggingUtil>.Instance.LogInfo("Bot " + _botOwner.GetText() + " is now doing " + currentAssignment.ToString());
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Bot " + _botOwner.GetText() + " is now doing " + currentAssignment.ToString());
                 }
 
                 //assignmentCreationJob = new CompletedBotJobAssignmentCreationJob(currentAssignment);
                 return true;
             }
 
-            //Singleton<LoggingUtil>.Instance.LogInfo("There are no more steps available for " + bot.GetText() + " in " + (currentAssignment.QuestObjectiveAssignment?.ToString() ?? "???"));
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("There are no more steps available for " + bot.GetText() + " in " + (currentAssignment.QuestObjectiveAssignment?.ToString() ?? "???"));
             return false;
         }
 
@@ -197,7 +200,7 @@ namespace QuestingBots.Components
 
             if (assignmentCreationJob.IsCreatingAnAssignment)
             {
-                //Singleton<LoggingUtil>.Instance.LogDebug("Waiting for an assignment to be created for " + _botOwner.GetText());
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Waiting for an assignment to be created for " + _botOwner.GetText());
                 return true;
             }
 
@@ -208,18 +211,18 @@ namespace QuestingBots.Components
         {
             if (assignmentCreationJob?.IsCreatingAnAssignment == true)
             {
-                Singleton<LoggingUtil>.Instance.LogDebug("Discarding pending job assignment creation task for " + _botOwner.GetText());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Discarding pending job assignment creation task for " + _botOwner.GetText());
             }
 
             if (assignmentCreationJob?.NewAssignmentReady == true)
             {
-                //Singleton<LoggingUtil>.Instance.LogDebug("Discarding finished job assignment creation task for " + _botOwner.GetText());
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Discarding finished job assignment creation task for " + _botOwner.GetText());
             }
 
             BotObjectiveManager? objectiveManager = _botOwner.GetObjectiveManager();
             if (objectiveManager == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Cannot retrieve BotObjectiveManager for " + _botOwner.GetText());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot retrieve BotObjectiveManager for " + _botOwner.GetText());
                 return false;
             }
 
@@ -238,7 +241,7 @@ namespace QuestingBots.Components
             RefreshExfiltrationPointForQuesting();
 
             assignmentCreationJob = new BotJobAssignmentCreationJob(_botOwner);
-            StartCoroutine(assignmentCreationJob.CreateNewBotJobAssignment());
+            this.StartManagedCoroutine(assignmentCreationJob.CreateNewBotJobAssignment());
 
             return true;
         }

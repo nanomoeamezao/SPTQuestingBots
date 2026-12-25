@@ -1,12 +1,11 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using EFT.GameTriggers;
 using HarmonyLib;
 using QuestingBots.Components;
 using QuestingBots.Helpers;
 using QuestingBots.Utils;
-using SPT.Custom.CustomAI;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,36 +19,16 @@ namespace QuestingBots.Patches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return typeof(TriggerZone).GetMethod(nameof(TriggerZone.OnTriggerEnterAuthority), BindingFlags.Public | BindingFlags.Instance);
+            return AccessTools.Method(typeof(TriggerZone), nameof(TriggerZone.IgnorePlayerByBotPolitic), new[] { typeof(Player) });
         }
 
-        [PatchTranspiler]
-        protected static IEnumerable<CodeInstruction> PatchTranspiler(IEnumerable<CodeInstruction> originalInstructions)
+        [PatchPostfix]
+        protected static void PatchPostfix(TriggerZone __instance, Player player, ref bool __result)
         {
-            MethodInfo isAIMethodInfo = AccessTools.PropertyGetter(typeof(Player), nameof(Player.IsAI));
-            MethodInfo shouldIgnorePlayerMethodInfo = AccessTools.Method(typeof(TriggerZoneBotPoliticPatch), nameof(ShouldIgnorePlayer));
-
-            List<CodeInstruction> modifiedInstructions = new List<CodeInstruction>();
-            
-            foreach (CodeInstruction originalInstruction in originalInstructions)
+            if (__result && player.IsAI && __instance._botPolitic == TriggerZone.EBotPolitic.Ignore && !ShouldIgnorePlayer(player, __instance))
             {
-                // We only want to replace "player.IsAI" in the following with "ShouldIgnorePlayer(player, this)"
-                // if (player.IsAI && this._botPolitic == TriggerZone.EBotPolitic.Ignore)
-                // {
-                //     return;
-                // }
-                if ((originalInstruction.opcode != OpCodes.Callvirt) || ((MethodInfo)originalInstruction.operand != isAIMethodInfo))
-                {
-                    modifiedInstructions.Add(originalInstruction);
-                    continue;
-                }
-
-                //modifiedInstructions.Add(new CodeInstruction(OpCodes.Ldarg_1)); //<-- this should already be the previous instruction
-                modifiedInstructions.Add(new CodeInstruction(OpCodes.Ldarg_0));
-                modifiedInstructions.Add(new CodeInstruction(OpCodes.Call, shouldIgnorePlayerMethodInfo));
+                __result = false;
             }
-
-            return modifiedInstructions;
         }
 
         private static bool ShouldIgnorePlayer(Player player, TriggerZone zone)
@@ -62,18 +41,18 @@ namespace QuestingBots.Patches
             BotOwner botOwner = player.GetBotOwner();
             if (botOwner == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Could not get BotOwner for " + player.GetText());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Could not get BotOwner for " + player.GetText());
                 return false;
             }
 
             // EFT behavior should only be changed for alarm TriggerZones
-            LocationData locationData = Singleton<GameWorld>.Instance.GetComponent<LocationData>();
-            if (!locationData.IsTriggerZoneForAlarm(zone))
+            LocationData? locationData = Singleton<GameWorld>.Instance?.GetComponent<LocationData>();
+            if (locationData == null || !locationData.IsTriggerZoneForAlarm(zone))
             {
                 return true;
             }
 
-            if (botOwner.IsPMC() || botOwner.IsSimulatedPlayerScav())
+            if (botOwner.WillBeAPMC() || botOwner.WillBeAPlayerScav())
             {
                 return false;
             }

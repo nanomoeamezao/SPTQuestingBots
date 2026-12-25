@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using EFT.Interactive;
 using QuestingBots.BotLogic.BotMonitor;
@@ -34,18 +34,10 @@ namespace QuestingBots.BotLogic.Objective
         {
             base.Start();
 
-            BotOwner.PatrollingData.Pause();
 
             nearbyDoors = null!;
             targetDoor = null!;
             interactionPosition = null;
-        }
-
-        public override void Stop()
-        {
-            base.Stop();
-
-            BotOwner.PatrollingData.Unpause();
         }
 
         public override void Update(DrakiaXYZ.BigBrain.Brains.CustomLayer.ActionData data)
@@ -86,7 +78,7 @@ namespace QuestingBots.BotLogic.Objective
                 if (!wasStuck)
                 {
                     ObjectiveManager.StuckCount++;
-                    Singleton<LoggingUtil>.Instance.LogWarning(BotOwner.GetText() + " got stuck while going to " + (targetDoor?.Id ?? "[NULL]") + " and will get a new objective.");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning(BotOwner.GetText() + " got stuck while going to " + (targetDoor?.Id ?? "[NULL]") + " and will get a new objective.");
                 }
                 wasStuck = true;
 
@@ -129,7 +121,7 @@ namespace QuestingBots.BotLogic.Objective
             {
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                 {
-                    Singleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " is changing door " + targetDoor.Id + " to " + desiredInteractionType.OppositeDoorState() + "...");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " is changing door " + targetDoor.Id + " to " + desiredInteractionType.OppositeDoorState() + "...");
                 }
 
                 BotOwner.DoorOpener.Interact(targetDoor, desiredInteractionType);
@@ -158,11 +150,11 @@ namespace QuestingBots.BotLogic.Objective
             
             if (!pathStatus.HasValue || (BotOwner.Mover?.IsPathComplete(targetPosition, 0.5f) != true))
             {
-                Singleton<LoggingUtil>.Instance.LogWarning(BotOwner.GetText() + " cannot find a complete path to " + targetPosition.ToString());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning(BotOwner.GetText() + " cannot find a complete path to " + targetPosition.ToString());
 
                 ObjectiveManager.FailObjective();
 
-                if (Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled && Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowFailedPaths)
+                if (QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled && QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowFailedPaths)
                 {
                     drawBotPath(Color.yellow);
                 }
@@ -182,7 +174,7 @@ namespace QuestingBots.BotLogic.Objective
             interactionPosition = targetDoor.GetDoorInteractionPosition(BotOwner.Position);
             if (interactionPosition == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError(BotOwner.GetText() + " cannot find the appropriate interaction position for door " + targetDoor.Id);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(BotOwner.GetText() + " cannot find the appropriate interaction position for door " + targetDoor.Id);
                 ObjectiveManager.FailObjective();
 
                 return false;
@@ -190,7 +182,7 @@ namespace QuestingBots.BotLogic.Objective
 
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
             {
-                Singleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " will interact with door " + targetDoor.Id);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " will interact with door " + targetDoor.Id);
             }
 
             return true;
@@ -200,7 +192,7 @@ namespace QuestingBots.BotLogic.Objective
         {
             if (ObjectiveManager.MaxDistanceForCurrentStep == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError("MaxDistanceForCurrentStep is null");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("MaxDistanceForCurrentStep is null");
                 return null;
             }
 

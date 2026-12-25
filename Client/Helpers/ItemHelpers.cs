@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using Diz.DependencyManager;
 using Diz.LanguageExtensions;
 using Diz.Resources;
@@ -94,9 +94,9 @@ namespace QuestingBots.Helpers
         {
             InventoryController inventoryControllerClass = botOwner.GetInventoryController();
 
-            Weapon? holsterWeapon = inventoryControllerClass.Inventory.Equipment.GetSlot(EquipmentSlot.Holster).ContainedItem as Weapon;
-            Weapon? primaryWeapon = inventoryControllerClass.Inventory.Equipment.GetSlot(EquipmentSlot.FirstPrimaryWeapon).ContainedItem as Weapon;
-            Weapon? secondaryWeapon = inventoryControllerClass.Inventory.Equipment.GetSlot(EquipmentSlot.SecondPrimaryWeapon).ContainedItem as Weapon;
+            Weapon? holsterWeapon = inventoryControllerClass.Inventory.Equipment.GetSlot(EquipmentSlot.Holster).ContainedItem?.TryCast<Weapon>();
+            Weapon? primaryWeapon = inventoryControllerClass.Inventory.Equipment.GetSlot(EquipmentSlot.FirstPrimaryWeapon).ContainedItem?.TryCast<Weapon>();
+            Weapon? secondaryWeapon = inventoryControllerClass.Inventory.Equipment.GetSlot(EquipmentSlot.SecondPrimaryWeapon).ContainedItem?.TryCast<Weapon>();
 
             List<Weapon> weapons = new List<Weapon>();
             if (holsterWeapon != null) weapons.Add(holsterWeapon);
@@ -117,20 +117,20 @@ namespace QuestingBots.Helpers
 
             if (headset != null)
             {
-                //Singleton<LoggingUtil>.Instance.LogInfo(botOwner.GetText() + " is wearing a headset");
-                multiplier *= Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.LoudnessMultiplierHeadset;
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(botOwner.GetText() + " is wearing a headset");
+                multiplier *= QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.LoudnessMultiplierHeadset;
             }
 
-            ArmoredEquipmentTemplate? helmetTemplate = helmet?.Template as ArmoredEquipmentTemplate;
+            ArmoredEquipmentTemplate? helmetTemplate = helmet?.Template?.TryCast<ArmoredEquipmentTemplate>();
             switch (helmetTemplate?.DeafStrength)
             {
                 case EDeafStrength.Low:
-                    //Singleton<LoggingUtil>.Instance.LogInfo(botOwner.GetText() + " is wearing a helmet with low deaf strength");
-                    multiplier *= Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.LoudnessMultiplierHelmetLowDeaf;
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(botOwner.GetText() + " is wearing a helmet with low deaf strength");
+                    multiplier *= QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.LoudnessMultiplierHelmetLowDeaf;
                     break;
                 case EDeafStrength.High:
-                    //Singleton<LoggingUtil>.Instance.LogInfo(botOwner.GetText() + " is wearing a helmet with high deaf strength");
-                    multiplier *= Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.LoudnessMultiplierHelmetHighDeaf;
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(botOwner.GetText() + " is wearing a helmet with high deaf strength");
+                    multiplier *= QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.LoudnessMultiplierHelmetHighDeaf;
                     break;
             }
 
@@ -174,7 +174,7 @@ namespace QuestingBots.Helpers
                 BotObjectiveManager? objectiveManager = botOwner.GetObjectiveManager();
                 if (objectiveManager == null)
                 {
-                    Singleton<LoggingUtil>.Instance.LogError("Could not get BotObjectiveManager for " + botOwner.GetText());
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Could not get BotObjectiveManager for " + botOwner.GetText());
                     return false;
                 }
 
@@ -192,7 +192,7 @@ namespace QuestingBots.Helpers
                 ItemAddress locationForItem = botOwner.FindLocationForItem(item, possibleSlots, inventoryController);
                 if (locationForItem == null)
                 {
-                    Singleton<LoggingUtil>.Instance.LogError("Cannot find any location to put key " + item.LocalizedName() + " for " + botOwner.GetText());
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot find any location to put key " + item.LocalizedName() + " for " + botOwner.GetText());
                     return false;
                 }
 
@@ -200,13 +200,13 @@ namespace QuestingBots.Helpers
                 OperationResult<MoveResult> moveResult = ItemManipulator.Move(item, locationForItem, inventoryController, false);
                 if (moveResult.Failed)
                 {
-                    Singleton<LoggingUtil>.Instance.LogError("Cannot move key " + item.LocalizedName() + " to inventory of " + botOwner.GetText() + " - " + moveResult.Error.Localized());
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot move key " + item.LocalizedName() + " to inventory of " + botOwner.GetText() + " - " + moveResult.Error.Localized());
                     return false;
                 }
 
                 if (!objectiveManager.NetworkTransactionFunctions.TryMoveItem(moveResult))
                 {
-                    Singleton<LoggingUtil>.Instance.LogError("Cannot run network transaction to move key " + item.LocalizedName() + " to inventory of " + botOwner.GetText());
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot run network transaction to move key " + item.LocalizedName() + " to inventory of " + botOwner.GetText());
                     return false;
                 }
 
@@ -214,8 +214,8 @@ namespace QuestingBots.Helpers
             }
             catch (Exception e)
             {
-                Singleton<LoggingUtil>.Instance.LogError(e.Message);
-                Singleton<LoggingUtil>.Instance.LogError(e.StackTrace);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(e.Message);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(e.StackTrace);
 
                 throw;
             }
@@ -225,13 +225,13 @@ namespace QuestingBots.Helpers
         {
             foreach (EquipmentSlot slot in possibleSlots)
             {
-                //Singleton<LoggingUtil>.Instance.LogInfo("Checking " + slot.ToString() + " for " + BotOwner.GetText() + "...");
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Checking " + slot.ToString() + " for " + BotOwner.GetText() + "...");
 
                 // Search through all grids in the equipment slot
-                CompoundItem? equipmentSlot = botInventoryController.Inventory.Equipment.GetSlot(slot).ContainedItem as CompoundItem;
+                CompoundItem? equipmentSlot = botInventoryController.Inventory.Equipment.GetSlot(slot).ContainedItem?.TryCast<CompoundItem>();
                 foreach (Grid grid in (equipmentSlot?.Grids ?? (new Grid[0])))
                 {
-                    //Singleton<LoggingUtil>.Instance.LogInfo("Checking grid " + grid.ID + " (" + grid.GridWidth.Value + "x" + grid.GridHeight.Value + ") in " + slot.ToString() + " for " + BotOwner.GetText() + "...");
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Checking grid " + grid.ID + " (" + grid.GridWidth.Value + "x" + grid.GridHeight.Value + ") in " + slot.ToString() + " for " + BotOwner.GetText() + "...");
 
                     // Check if the grid has enough free space to fit the item
                     LocationInGrid locationInGrid = grid.FindFreeSpace(item);
@@ -239,7 +239,7 @@ namespace QuestingBots.Helpers
                     {
                         if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                         {
-                            Singleton<LoggingUtil>.Instance.LogInfo(botOwner.GetText() + " will receive " + item.LocalizedName() + " in its " + slot.ToString() + "...");
+                            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(botOwner.GetText() + " will receive " + item.LocalizedName() + " in its " + slot.ToString() + "...");
                         }
 
                         return grid.CreateItemAddress(locationInGrid);
@@ -262,8 +262,8 @@ namespace QuestingBots.Helpers
             }
             catch (Exception e)
             {
-                Singleton<LoggingUtil>.Instance.LogError(e.Message);
-                Singleton<LoggingUtil>.Instance.LogError(e.StackTrace);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(e.Message);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(e.StackTrace);
 
                 throw;
             }
@@ -285,12 +285,12 @@ namespace QuestingBots.Helpers
                     throw new InvalidOperationException("The prefab path for " + item.LocalizedName() + " is empty");
                 }
 
-                return Singleton<IEasyAssets>.Instance.Retain(new string[] { item.Prefab.path }, null, default);
+                return Singleton<IEasyAssets>.Instance.Retain(item.Prefab.path, null, default);
             }
             catch (Exception e)
             {
-                Singleton<LoggingUtil>.Instance.LogError(e.Message);
-                Singleton<LoggingUtil>.Instance.LogError(e.StackTrace);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(e.Message);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(e.StackTrace);
 
                 throw;
             }
@@ -320,8 +320,8 @@ namespace QuestingBots.Helpers
             }
             catch (Exception e)
             {
-                Singleton<LoggingUtil>.Instance.LogError(e.Message);
-                Singleton<LoggingUtil>.Instance.LogError(e.StackTrace);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(e.Message);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(e.StackTrace);
 
                 throw;
             }

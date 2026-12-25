@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using Diz.LanguageExtensions;
 using EFT;
 using EFT.InventoryLogic;
@@ -21,22 +21,27 @@ namespace QuestingBots.ExternalMods.Functions.NetworkTransactions
 
         public virtual bool TryMoveItem(OperationResult<MoveResult> moveResult)
         {
-            if (moveResult.Value.Item.Parent.Equals(moveResult.Value.To))
+            if (moveResult.Failed)
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("Item " + moveResult.Value.Item.LocalizedName() + " is already in the inventory of " + BotOwner.GetText());
+                return false;
+            }
+
+            if (moveResult.Value.Item.Parent?.Equals(moveResult.Value.To) == true)
+            {
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Item " + moveResult.Value.Item.LocalizedName() + " is already in the inventory of " + BotOwner.GetText());
                 return true;
             }
 
             InventoryController inventoryController = BotOwner.GetInventoryController();
-            Callback callback = new Callback(MoveItemCallback);
+            Callback callback = (Action<IResult>)MoveItemCallback;
 
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("Moving item " + moveResult.Value.Item.LocalizedName() + " to inventory of " + BotOwner.GetText() + "...");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Moving item " + moveResult.Value.Item.LocalizedName() + " to inventory of " + BotOwner.GetText() + "...");
             }
 
             // Execute the transation to transfer the key to the bot
-            Task<IResult> networkTask = inventoryController.TryRunNetworkTransaction(moveResult, callback);
+            var networkTask = inventoryController.TryRunNetworkTransaction(moveResult, callback);
 
             return !networkTask.IsFaulted;
         }
@@ -45,12 +50,12 @@ namespace QuestingBots.ExternalMods.Functions.NetworkTransactions
         {
             if (result.Succeed && QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("Moved item to inventory of " + BotOwner.GetText());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Moved item to inventory of " + BotOwner.GetText());
             }
 
             if (result.Failed)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Could not move item to inventory of " + BotOwner.GetText() + " - Error " + result.ErrorCode + ": " + result.Error);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Could not move item to inventory of " + BotOwner.GetText() + " - Error " + result.ErrorCode + ": " + result.Error);
             }
         }
     }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -80,14 +80,14 @@ namespace QuestingBots.Components
             foreach (Condition condition in quest.Template.Conditions[eQuestStatus])
             {
                 // Check if a condition-check exists for player level. If so, use that value if it's higher than the current minimum level. 
-                ConditionLevel? conditionLevel = condition as ConditionLevel;
+                ConditionLevel? conditionLevel = condition.TryCast<ConditionLevel>();
                 if (conditionLevel != null)
                 {
                     UpdateMinLevel(quest, GetLevelFromConditionLevel(conditionLevel));
                 }
 
                 // Check if another quest must be completed first. If so, use its minimum player level if it's higher than the current minimum level. 
-                ConditionQuest? conditionQuest = condition as ConditionQuest;
+                ConditionQuest? conditionQuest = condition.TryCast<ConditionQuest>();
                 if (conditionQuest != null)
                 {
                     UpdateMinLevel(quest, GetLevelFromConditionQuest(conditionQuest));
@@ -112,7 +112,7 @@ namespace QuestingBots.Components
             Models.Questing.BotQuest? preReqQuest = BotJobAssignmentController.FindQuest(conditionQuest.target);
             if (preReqQuest == null)
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Cannot find prerequisite quest " + conditionQuest.target + " for quest " + targetQuest.GetName());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Cannot find prerequisite quest " + conditionQuest.target + " for quest " + targetQuest.GetName());
                 return 0;
             }
 

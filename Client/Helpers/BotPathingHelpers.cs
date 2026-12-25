@@ -1,4 +1,4 @@
-﻿using EFT;
+using EFT;
 using HarmonyLib;
 using System;
 using System.Collections.Generic;
@@ -13,8 +13,6 @@ namespace QuestingBots.Helpers
 {
     public static class BotPathingHelpers
     {
-        private static FieldInfo pathPointsField = AccessTools.Field(typeof(AbstractBotPath), "_path");
-        private static FieldInfo pathIndexField = AccessTools.Field(typeof(AbstractBotPath), "_curIndex");
 
         public static NavMeshObstacle GetOrAddNavMeshObstacle(this GameObject gameObject)
         {
@@ -42,13 +40,13 @@ namespace QuestingBots.Helpers
         {
             /*if (bot.DoorOpener.Interacting)
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Cannot update path for " + bot.GetText() + " while it is interacting with a door");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Cannot update path for " + bot.GetText() + " while it is interacting with a door");
                 return;
             }*/
 
             // Combines _pathFinder.method_0 and GoToByWay
 
-            //Singleton<LoggingUtil>.Instance.LogInfo("Updated path for " + bot.GetText());
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Updated path for " + bot.GetText());
 
             bot.Mover?.TrySetSlowAtTheEnd(slowAtTheEnd);
 
@@ -69,7 +67,7 @@ namespace QuestingBots.Helpers
                 return Array.Empty<Vector3>();
             }
 
-            Vector3[] path = (Vector3[])pathPointsField.GetValue(botMover.ActualPathController.CurPath);
+            Vector3[] path = botMover.ActualPathController.CurPath._path;
 
             return path;
         }
@@ -112,7 +110,7 @@ namespace QuestingBots.Helpers
                 return null;
             }
 
-            int index = (int)pathIndexField.GetValue(botMover.ActualPathController.CurPath);
+            int index = botMover.ActualPathController.CurPath.CurIndex;
 
             return index;
         }

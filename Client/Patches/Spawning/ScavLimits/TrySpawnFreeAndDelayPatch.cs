@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using Comfort.Common;
 using EFT;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using QuestingBots.Helpers;
 using QuestingBots.Utils;
 
@@ -15,7 +15,6 @@ namespace QuestingBots.Patches.Spawning.ScavLimits
 {
     public class TrySpawnFreeAndDelayPatch : ModulePatch
     {
-        private static FieldInfo nextRetryTimeDelayField = null!;
 
         private enum ScavSpawnBlockReason
         {
@@ -33,8 +32,6 @@ namespace QuestingBots.Patches.Spawning.ScavLimits
 
         protected override MethodBase GetTargetMethod()
         {
-            nextRetryTimeDelayField = AccessTools.Field(typeof(NonWavesSpawnScenario), "_botSpawnPeriodCheck");
-
             return typeof(BotSpawner).GetMethod(nameof(BotSpawner.TrySpawnFreeAndDelay), BindingFlags.Public | BindingFlags.Instance);
         }
 
@@ -81,10 +78,10 @@ namespace QuestingBots.Patches.Spawning.ScavLimits
             // The bot cap for Factory is sometimes set at 0, in which case the Scav spawn rate limit cannot be used (assuming the new spawning system is enabled)
             if (locationData.MaxTotalBots == 0)
             {
-                allowSpawn(pendingScavCount);
+                return allowSpawn(pendingScavCount);
             }
 
-            float timeWindow = Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.EftNewSpawnSystemAdjustments.ScavSpawnRateTimeWindow;
+            float timeWindow = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.EftNewSpawnSystemAdjustments.ScavSpawnRateTimeWindow;
             int recentlySpawnedScavs = NonWavesSpawnScenarioCreatePatch.GetSpawnedScavCount(timeWindow, true);
             float recentScavSpawnRate = recentlySpawnedScavs * 60f / timeWindow;
 
@@ -118,23 +115,23 @@ namespace QuestingBots.Patches.Spawning.ScavLimits
         {
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
             {
-                Singleton<LoggingUtil>.Instance.LogDebug("Prevented " + scavCount + " Scav(s) from spawning due to: " + reason.ToString());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Prevented " + scavCount + " Scav(s) from spawning due to: " + reason.ToString());
                 logScavSpawnRate();
             }
 
-            float retryDelay = Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.EftNewSpawnSystemAdjustments.NonWaveRetryDelayAfterBlocked;
-            nextRetryTimeDelayField.SetValue(NonWavesSpawnScenarioCreatePatch.MostRecentNonWavesSpawnScenario, retryDelay);
+            float retryDelay = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.EftNewSpawnSystemAdjustments.NonWaveRetryDelayAfterBlocked;
+            NonWavesSpawnScenarioCreatePatch.MostRecentNonWavesSpawnScenario!._botSpawnPeriodCheck = retryDelay;
             
             return false;
         }
 
         private static void logScavSpawnRate()
         {
-            float timeWindow = Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.EftNewSpawnSystemAdjustments.ScavSpawnRateTimeWindow;
+            float timeWindow = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.EftNewSpawnSystemAdjustments.ScavSpawnRateTimeWindow;
             int recentlySpawnedScavs = NonWavesSpawnScenarioCreatePatch.GetSpawnedScavCount(timeWindow, true);
             float recentScavSpawnRate = recentlySpawnedScavs * 60f / timeWindow;
 
-            Singleton<LoggingUtil>.Instance.LogDebug(recentlySpawnedScavs + " Scavs have spawned in the last " + timeWindow + "s. Rate=" + recentScavSpawnRate);
+            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug(recentlySpawnedScavs + " Scavs have spawned in the last " + timeWindow + "s. Rate=" + recentScavSpawnRate);
         }
     }
 }

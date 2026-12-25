@@ -1,4 +1,4 @@
-﻿using BepInEx.Bootstrap;
+using BepInEx.Bootstrap;
 
 using EFT;
 
@@ -18,9 +18,9 @@ namespace QuestingBots.ExternalMods.Interop
         private static bool _LootingBotsInteropInited = false;
 
         private static bool _IsLootingBotsLoaded;
-        private static Type _LootingBotsExternalType = null!;
-        private static MethodInfo _ForceBotToScanLootMethod = null!;
-        private static MethodInfo _PreventBotFromLootingMethod = null!;
+        private static Type? _LootingBotsExternalType;
+        private static MethodInfo? _ForceBotToScanLootMethod;
+        private static MethodInfo? _PreventBotFromLootingMethod;
 
         /**
          * Return true if Looting Bots is loaded in the client
@@ -31,7 +31,7 @@ namespace QuestingBots.ExternalMods.Interop
             if (!_LootingBotsLoadedChecked)
             {
                 _LootingBotsLoadedChecked = true;
-                _IsLootingBotsLoaded = Chainloader.PluginInfos.ContainsKey("me.skwizzy.lootingbots");
+                _IsLootingBotsLoaded = BepInEx.Unity.IL2CPP.IL2CPPChainloader.Instance.Plugins.ContainsKey("me.skwizzy.lootingbots");
             }
 
             return _IsLootingBotsLoaded;
@@ -49,18 +49,18 @@ namespace QuestingBots.ExternalMods.Interop
             {
                 _LootingBotsInteropInited = true;
 
-                _LootingBotsExternalType = Type.GetType("LootingBots.External, skwizzy.LootingBots");
+                _LootingBotsExternalType = Type.GetType("LootingBots.External, Skwizzy.LootingBots");
 
                 // Only try to get the methods if we have the type
                 if (_LootingBotsExternalType != null)
                 {
-                    _ForceBotToScanLootMethod = AccessTools.Method(_LootingBotsExternalType, "ForceBotToScanLoot");
-                    _PreventBotFromLootingMethod = AccessTools.Method(_LootingBotsExternalType, "PreventBotFromLooting");
+                    _ForceBotToScanLootMethod = AccessTools.Method(_LootingBotsExternalType, "ForceBotToScanLoot", [typeof(BotOwner)]);
+                    _PreventBotFromLootingMethod = AccessTools.Method(_LootingBotsExternalType, "PreventBotFromLooting", [typeof(BotOwner), typeof(float)]);
                 }
             }
 
-            // If we found the External class, at least some of the methods are (probably) available
-            return (_LootingBotsExternalType != null);
+            return _ForceBotToScanLootMethod is { IsPublic: true, IsStatic: true, ReturnType: var scanReturn } && scanReturn == typeof(bool)
+                && _PreventBotFromLootingMethod is { IsPublic: true, IsStatic: true, ReturnType: var suppressReturn } && suppressReturn == typeof(bool);
         }
 
         /**
@@ -71,7 +71,7 @@ namespace QuestingBots.ExternalMods.Interop
             if (!Init()) return false;
             if (_ForceBotToScanLootMethod == null) return false;
 
-            return (bool)_ForceBotToScanLootMethod.Invoke(null, new object[] { botOwner });
+            return _ForceBotToScanLootMethod.Invoke(null, [botOwner]) is true;
         }
 
         /**
@@ -82,7 +82,7 @@ namespace QuestingBots.ExternalMods.Interop
             if (!Init()) return false;
             if (_PreventBotFromLootingMethod == null) return false;
 
-            return (bool)_PreventBotFromLootingMethod.Invoke(null, new object[] { botOwner, duration });
+            return _PreventBotFromLootingMethod.Invoke(null, [botOwner, duration]) is true;
         }
     }
 }

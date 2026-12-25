@@ -33,13 +33,7 @@ namespace QuestingBots.ExternalMods.Functions
                 return false;
             }
 
-            string layerName = BotOwner.GetActiveLayerTypeName() ?? "null";
-            if (layerName.Contains(layerMonitor.LayerName) || layerMonitor.IsLayerRequested())
-            {
-                return true;
-            }
-
-            return false;
+            return BotOwner.GetActiveLayerName() == layerMonitor.LayerName || layerMonitor.IsLayerRequested();
         }
     }
 }

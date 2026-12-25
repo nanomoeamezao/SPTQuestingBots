@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -83,7 +83,7 @@ namespace QuestingBots.Models.DebugGizmos
 
             if (jobAssignment.Position == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Job assignment position is null");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Job assignment position is null");
                 return;
             }
 

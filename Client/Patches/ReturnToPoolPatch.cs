@@ -1,8 +1,10 @@
-﻿using System.Reflection;
-using UnityEngine;
-using SPT.Reflection.Patching;
-using EFT.AssetsManager;
 using System;
+using System.Reflection;
+using EFT;
+using EFT.AssetsManager;
+using QuestingBots.Controllers;
+using SPTushonka.Reflection.Patching;
+using UnityEngine;
 
 namespace QuestingBots.Patches
 {
@@ -10,23 +12,15 @@ namespace QuestingBots.Patches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return typeof(AssetPoolObject).GetMethod(nameof(AssetPoolObject.ReturnToPool), new Type[] { typeof(GameObject), typeof(bool) });
+            return typeof(AssetPoolObject).GetMethod(nameof(AssetPoolObject.ReturnToPool), new Type[] { typeof(GameObject), typeof(bool) })!;
         }
 
         [PatchPrefix]
         protected static void PatchPrefix(GameObject gameObject)
         {
-            TryDestroyComponent<Components.BotIdentityData>(gameObject);
-            TryDestroyComponent<Components.BotQuestSelector>(gameObject);
-            TryDestroyComponent<Components.BotObjectiveManager>(gameObject);
-            TryDestroyComponent<BotLogic.BotMonitor.BotMonitorController>(gameObject);
-        }
-
-        private static void TryDestroyComponent<T>(GameObject gameObject) where T: Component
-        {
-            if (gameObject.TryGetComponent<T>(out var component))
+            foreach (var botOwner in gameObject.GetComponentsInChildren<BotOwner>(true))
             {
-                UnityEngine.Object.Destroy(component);
+                botOwner.RemoveObjectiveManager();
             }
         }
     }

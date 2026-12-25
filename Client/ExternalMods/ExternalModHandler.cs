@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -45,7 +45,7 @@ namespace QuestingBots.ExternalMods
 
         public static void CheckForExternalMods()
         {
-            if (!Singleton<ConfigUtil>.Instance.CurrentConfig.Enabled)
+            if (!QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Enabled)
             {
                 return;
             }
@@ -57,17 +57,17 @@ namespace QuestingBots.ExternalMods
                     continue;
                 }
 
-                Singleton<LoggingUtil>.Instance.LogInfo($"Found external mod {modInfo.GetName()} (version {modInfo.GetVersion()})");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo($"Found external mod {modInfo.GetName()} (version {modInfo.GetVersion()})");
 
                 if (!modInfo.IsCompatible())
                 {
-                    Chainloader.DependencyErrors.Add(modInfo.IncompatibilityMessage);
+                    BepInEx.Unity.IL2CPP.IL2CPPChainloader.Instance.DependencyErrors.Add(modInfo.IncompatibilityMessage);
                     continue;
                 }
 
                 if (!modInfo.CheckInteropAvailability())
                 {
-                    Singleton<LoggingUtil>.Instance.LogWarning($"Interoperability for external mod {modInfo.GUID} could not be initialized");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning($"Interoperability for external mod {modInfo.GUID} could not be initialized");
                 }
             }
         }

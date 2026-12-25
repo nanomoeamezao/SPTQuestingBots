@@ -1,38 +1,43 @@
-﻿using System;
-using System.Collections.Generic;
+using System;
 using System.Reflection;
 using EFT;
-using HarmonyLib;
-using SPT.Reflection.Patching;
 using QuestingBots.Helpers;
+using SPTushonka.Reflection.Patching;
 
 namespace QuestingBots.Patches
 {
     internal class PScavProfilePatch : ModulePatch
     {
-        private static FieldInfo profileListField = null!;
-
         protected override MethodBase GetTargetMethod()
         {
-            profileListField = AccessTools.Field(typeof(ABotProfileCreator), "_simpleProfiles");
-
-            return typeof(ABotProfileCreator).GetMethod(
-                nameof(ABotProfileCreator.GetNewProfile),
-                BindingFlags.Public | BindingFlags.Instance,
-                null,
-                new Type[] { typeof(BotCreationData), typeof(bool) },
-                null);
+            return typeof(ABotProfileCreator).GetMethod(nameof(ABotProfileCreator.GetNewProfile), new[] { typeof(BotCreationData), typeof(bool) })!;
         }
 
         [PatchPrefix]
-        protected static bool PatchPrefix(object __instance, ref Profile __result, BotCreationData data, bool withDelete)
+        protected static bool PatchPrefix(ABotProfileCreator __instance, ref Profile __result, BotCreationData data, bool withDelete)
         {
+            if (!data.IsValidSpawnType(WildSpawnType.assault) && !data.IsValidSpawnType(WildSpawnType.assaultGroup))
+            {
+                return true;
+            }
+
             bool shouldSpawnPScav = RaidHelpers.ShouldSpawnPScavByChance();
+            var cachedProfiles = __instance._simpleProfiles;
+            var matchingProfiles = new Il2CppSystem.Collections.Generic.List<Profile>();
+            foreach (var profile in cachedProfiles)
+            {
+                if (profile.WillBeAPlayerScav() == shouldSpawnPScav)
+                {
+                    matchingProfiles.Add(profile);
+                }
+            }
 
-            List<Profile> cachedProfiles = (List<Profile>)profileListField.GetValue(__instance);
-            List<Profile> matchingCachedProfiles = cachedProfiles.ApplyFilter(profile => shouldSpawnPScav ^ !profile.WillBeAPlayerScav());
+            __result = matchingProfiles.Count > 0 ? data.ChooseProfile(matchingProfiles, false) : null!;
+            if (__result != null && withDelete)
+            {
+                cachedProfiles.Remove(__result);
+            }
 
-            __result = matchingCachedProfiles.Count > 0 ? data.ChooseProfile(matchingCachedProfiles, withDelete) : null!;
             return false;
         }
     }

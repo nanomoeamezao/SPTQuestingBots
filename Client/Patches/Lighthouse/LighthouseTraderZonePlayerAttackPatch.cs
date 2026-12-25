@@ -1,9 +1,9 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using EFT.Interactive;
 using QuestingBots.Helpers;
 using QuestingBots.Utils;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -21,7 +21,7 @@ namespace QuestingBots.Patches.Lighthouse
         }
 
         [PatchPostfix]
-        protected static void PatchPostfix(Player player, IPlayer lastAgressor, PhysicsTriggerHandler ____triggerHandler)
+        protected static void PatchPostfix(Player player, IPlayer lastAgressor, LighthouseTraderZone __instance)
         {
             if (player == null || lastAgressor == null)
             {
@@ -45,9 +45,9 @@ namespace QuestingBots.Patches.Lighthouse
             }
 
             // Ignore victims that are not on the island
-            if (!____triggerHandler.trigger.bounds.Contains(player.Position))
+            if (!__instance._triggerHandler.trigger.bounds.Contains(player.Position))
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("[DSP Not Changed] Victim not on the island");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("[DSP Not Changed] Victim not on the island");
                 return;
             }
 
@@ -55,14 +55,14 @@ namespace QuestingBots.Patches.Lighthouse
             Player lastAgressorPlayer = Singleton<GameWorld>.Instance.GetAlivePlayerByProfileID(lastAgressor.ProfileId);
             if (!lastAgressorPlayer.HasAGreenOrYellowDSP())
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("[DSP Not Changed] Aggressor does not have an encoded DSP.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("[DSP Not Changed] Aggressor does not have an encoded DSP.");
                 return;
             }
             
-            Singleton<LoggingUtil>.Instance.LogInfo(lastAgressorPlayer.GetText() + " attacked " + player.GetText() + " on Lightkeeper Island. Updating their DSP...");
+            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(lastAgressorPlayer.GetText() + " attacked " + player.GetText() + " on Lightkeeper Island. Updating their DSP...");
             if (!lastAgressorPlayer.TryReduceLightkeeperStanding())
             {
-                Singleton<LoggingUtil>.Instance.LogError("Could not update " + lastAgressorPlayer.GetText() + "'s DSP");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Could not update " + lastAgressorPlayer.GetText() + "'s DSP");
             }
         }
     }

@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using Diz.DependencyManager;
 using Diz.Resources;
 using EFT;
@@ -44,20 +44,6 @@ namespace QuestingBots.BotLogic.Objective
             interactIfLocked = _interactIfLocked;
         }
 
-        public override void Start()
-        {
-            base.Start();
-
-            BotOwner.PatrollingData.Pause();
-        }
-
-        public override void Stop()
-        {
-            base.Stop();
-
-            BotOwner.PatrollingData.Unpause();
-        }
-
         protected bool WorldInteractiveObjectExistsForQuestStep()
         {
             DesiredWorldInteractiveObject = ObjectiveManager.GetCurrentQuestInteractiveObject();
@@ -66,14 +52,14 @@ namespace QuestingBots.BotLogic.Objective
                 return true;
             }
 
-            Singleton<LoggingUtil>.Instance.LogError(BotOwner.GetText() + " cannot interact with a null WorldInteractiveObject");
+            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(BotOwner.GetText() + " cannot interact with a null WorldInteractiveObject");
             return false;
         }
 
         protected bool DoesWorldInteractiveObjectNeedToBeUnlocked()
         {
             // Check if the door can be breached and can't be unlocked by a key
-            Door? door = DesiredWorldInteractiveObject as Door;
+            Door? door = DesiredWorldInteractiveObject?.TryCast<Door>();
             if ((door != null) && (door.DoorState == EDoorState.Locked))
             {
                 if (door.KeyId != "")
@@ -86,10 +72,10 @@ namespace QuestingBots.BotLogic.Objective
                     return false;
                 }
 
-                Singleton<LoggingUtil>.Instance.LogWarning("Door " + door.Id + " is locked but cannot be breached and has no key assigned for unlocking it");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Door " + door.Id + " is locked but cannot be breached and has no key assigned for unlocking it");
             }
 
-            Trunk? trunk = DesiredWorldInteractiveObject as Trunk;
+            Trunk? trunk = DesiredWorldInteractiveObject?.TryCast<Trunk>();
             if ((trunk != null) && (trunk.DoorState == EDoorState.Locked))
             {
                 if (trunk.KeyId != "")
@@ -97,10 +83,10 @@ namespace QuestingBots.BotLogic.Objective
                     return true;
                 }
 
-                Singleton<LoggingUtil>.Instance.LogWarning("Trunk " + trunk.Id + " is locked but has no key assigned for unlocking it");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Trunk " + trunk.Id + " is locked but has no key assigned for unlocking it");
             }
 
-            Switch? sw = DesiredWorldInteractiveObject as Switch;
+            Switch? sw = DesiredWorldInteractiveObject?.TryCast<Switch>();
             if (sw != null)
             {
                 return sw.DoorState == EDoorState.Locked;
@@ -111,7 +97,7 @@ namespace QuestingBots.BotLogic.Objective
 
         protected bool DoesWorldInteractiveObjectNeedToBeBreached()
         {
-            Door? door = DesiredWorldInteractiveObject as Door;
+            Door? door = DesiredWorldInteractiveObject?.TryCast<Door>();
             if (door == null)
             {
                 return false;
@@ -143,8 +129,8 @@ namespace QuestingBots.BotLogic.Objective
             }
 
             // Only doors and trunks are allowed to be unlocked by chance
-            Door? door = DesiredWorldInteractiveObject as Door;
-            Trunk? trunk = DesiredWorldInteractiveObject as Trunk;
+            Door? door = DesiredWorldInteractiveObject?.TryCast<Door>();
+            Trunk? trunk = DesiredWorldInteractiveObject?.TryCast<Trunk>();
             if ((door == null) && (trunk == null))
             {
                 return false;
@@ -154,7 +140,7 @@ namespace QuestingBots.BotLogic.Objective
             {
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                 {
-                    Singleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " does not have the key for " + DesiredWorldInteractiveObject!.Id + " (Chance=" + ObjectiveManager.ChanceOfHavingKey + "%)");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " does not have the key for " + DesiredWorldInteractiveObject!.Id + " (Chance=" + ObjectiveManager.ChanceOfHavingKey + "%)");
                 }
                 return false;
             }
@@ -169,7 +155,7 @@ namespace QuestingBots.BotLogic.Objective
             {
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                 {
-                    Singleton<LoggingUtil>.Instance.LogDebug(BotOwner.GetText() + " has key " + keyComponent.Item.LocalizedName() + " for " + DesiredWorldInteractiveObject!.Id);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug(BotOwner.GetText() + " has key " + keyComponent.Item.LocalizedName() + " for " + DesiredWorldInteractiveObject!.Id);
                 }
                 return true;
             }
@@ -181,7 +167,7 @@ namespace QuestingBots.BotLogic.Objective
         {
             if (DesiredWorldInteractiveObject == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Cannot give bot a key for a null WorldInteractiveObject");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot give bot a key for a null WorldInteractiveObject");
                 return false;
             }
 
@@ -189,13 +175,13 @@ namespace QuestingBots.BotLogic.Objective
 
             if (!keyItem.TryAddToFakeStash(BotOwner, FAKE_STASH_NAME))
             {
-                Singleton<LoggingUtil>.Instance.LogError("Could not add key for " + DesiredWorldInteractiveObject.Id + " to fake stash for " + BotOwner.GetText());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Could not add key for " + DesiredWorldInteractiveObject.Id + " to fake stash for " + BotOwner.GetText());
                 return false;
             }
 
             if (!BotOwner.TryTransferItem(keyItem))
             {
-                Singleton<LoggingUtil>.Instance.LogError("Could not transfer key for " + DesiredWorldInteractiveObject.Id + " to " + BotOwner.GetText());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Could not transfer key for " + DesiredWorldInteractiveObject.Id + " to " + BotOwner.GetText());
                 return false;
             }
 
@@ -218,7 +204,7 @@ namespace QuestingBots.BotLogic.Objective
             {
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                 {
-                    Singleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " needs to find key " + DesiredWorldInteractiveObject.KeyId);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " needs to find key " + DesiredWorldInteractiveObject.KeyId);
                 }
                 DoesBotHaveCorrectKey();
 
@@ -228,7 +214,7 @@ namespace QuestingBots.BotLogic.Objective
             // Wait for the the bundle to finish loading. This should rarely be needed. 
             if ((bundleLoader != null) && (!bundleLoader.Finished))
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Waiting for bundle for key " + keyComponent.Item.LocalizedName() + " to load...");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Waiting for bundle for key " + keyComponent.Item.LocalizedName() + " to load...");
                 return true;
             }
 
@@ -237,13 +223,13 @@ namespace QuestingBots.BotLogic.Objective
             {
                 if (bundleLoader != null)
                 {
-                    Singleton<LoggingUtil>.Instance.LogInfo("Releasing bundle loader...");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Releasing bundle loader...");
                     bundleLoader.Release();
                 }
 
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                 {
-                    Singleton<LoggingUtil>.Instance.LogInfo("Loading bundle for " + keyComponent.Item.LocalizedName() + "...");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Loading bundle for " + keyComponent.Item.LocalizedName() + "...");
                 }
                 bundleLoader = keyComponent.Item.LoadBundle();
 
@@ -260,7 +246,7 @@ namespace QuestingBots.BotLogic.Objective
                 if (!wasStuck)
                 {
                     ObjectiveManager.StuckCount++;
-                    Singleton<LoggingUtil>.Instance.LogWarning(BotOwner.GetText() + " got stuck while going to " + DesiredWorldInteractiveObject!.Id + " and will get a new objective.");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning(BotOwner.GetText() + " got stuck while going to " + DesiredWorldInteractiveObject!.Id + " and will get a new objective.");
                 }
                 wasStuck = true;
 
@@ -279,11 +265,11 @@ namespace QuestingBots.BotLogic.Objective
 
                 if (!pathStatus.HasValue || (BotOwner.Mover?.IsPathComplete(targetPosition, 0.5f) != true))
                 {
-                    Singleton<LoggingUtil>.Instance.LogWarning(BotOwner.GetText() + " cannot find a complete path to " + DesiredWorldInteractiveObject!.Id);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning(BotOwner.GetText() + " cannot find a complete path to " + DesiredWorldInteractiveObject!.Id);
 
                     ObjectiveManager.FailObjective();
 
-                    if (Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled && Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowFailedPaths)
+                    if (QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled && QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowFailedPaths)
                     {
                         drawBotPath(Color.yellow);
                     }
@@ -301,14 +287,14 @@ namespace QuestingBots.BotLogic.Objective
             {
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                 {
-                    Singleton<LoggingUtil>.Instance.LogDebug(DesiredWorldInteractiveObject.InteractingPlayer.Id + " is breaching " + DesiredWorldInteractiveObject.Id);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug(DesiredWorldInteractiveObject.InteractingPlayer.Id + " is breaching " + DesiredWorldInteractiveObject.Id);
                 }
                 return false;
             }
 
             if ((DesiredWorldInteractiveObject.DoorState == EDoorState.Interacting) && (DesiredWorldInteractiveObject.InteractingPlayer.Id == BotOwner.Id))
             {
-                Singleton<LoggingUtil>.Instance.LogDebug(BotOwner.GetText() + " is already interacting with " + DesiredWorldInteractiveObject.Id);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug(BotOwner.GetText() + " is already interacting with " + DesiredWorldInteractiveObject.Id);
                 return false;
             }
 
@@ -327,7 +313,7 @@ namespace QuestingBots.BotLogic.Objective
 
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("Bot " + BotOwner.GetText() + " " + InteractionVerbPastTense + " " + DesiredWorldInteractiveObject.Id);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Bot " + BotOwner.GetText() + " " + InteractionVerbPastTense + " " + DesiredWorldInteractiveObject.Id);
             }
             return true;
         }

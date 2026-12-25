@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -95,7 +95,7 @@ namespace QuestingBots.Models.Questing
             // Immediately plant items after reaching objective locations
             if ((step.ActionType == QuestAction.PlantItem) && (questObjectiveSteps.Length > 0))
             {
-                questObjectiveSteps.Last().WaitTimeAfterCompleting = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.WaitTimeBeforePlanting;
+                questObjectiveSteps.Last().WaitTimeAfterCompleting = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.WaitTimeBeforePlanting;
             }
 
             questObjectiveSteps = questObjectiveSteps.Append(step).ToArray();
@@ -136,21 +136,18 @@ namespace QuestingBots.Models.Questing
             }
         }
 
-        public bool TrySnapAllStepPositionsToNavMesh()
+        public BotQuestObjectiveStep? FindFirstUnsnappableStep()
         {
-            bool allSnapped = true;
-
+            float maxNavMeshDistance = ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.QuestGeneration.NavMeshSearchDistanceSpawn;
             foreach (BotQuestObjectiveStep step in questObjectiveSteps)
             {
-                float maxNavMeshDistance = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.QuestGeneration.NavMeshSearchDistanceSpawn;
                 if (!step.TrySnapToNavMesh(maxNavMeshDistance))
                 {
-                    allSnapped = false;
-                    Singleton<LoggingUtil>.Instance.LogError("Unable to snap position " + (step.Position?.ToString() ?? "???") + " to NavMesh for quest objective " + ToString());
+                    return step;
                 }
             }
 
-            return allSnapped;
+            return null;
         }
 
         public bool TryFindAllInteractiveObjects()
@@ -162,7 +159,7 @@ namespace QuestingBots.Models.Questing
                 if (!step.TryFindSwitch())
                 {
                     allFound = false;
-                    Singleton<LoggingUtil>.Instance.LogError("Unable to find switch \"" + step.SwitchID + "\" for quest objective " + ToString());
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Unable to find switch \"" + step.SwitchID + "\" for quest objective " + ToString());
                 }
             }
 
@@ -173,7 +170,7 @@ namespace QuestingBots.Models.Questing
         {
             if (questObjectiveSteps.Length == 0)
             {
-                //Singleton<LoggingUtil>.Instance.LogWarning("Quest objective " + ToString() + " has no steps.");
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Quest objective " + ToString() + " has no steps.");
                 return false;
             }
 
@@ -186,12 +183,12 @@ namespace QuestingBots.Models.Questing
             float distanceFromObjective = Vector3.Distance(bot.Position, position.Value);
             if (distanceFromObjective > MaxDistanceFromBot)
             {
-                //Singleton<LoggingUtil>.Instance.LogInfo("Bot is too far from " + this.ToString() + ". Distance: " + distanceFromObjective);
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Bot is too far from " + this.ToString() + ". Distance: " + distanceFromObjective);
                 return false;
             }
             if (distanceFromObjective < MinDistanceFromBot)
             {
-                //Singleton<LoggingUtil>.Instance.LogInfo("Bot is too close to " + this.ToString() + ". Distance: " + distanceFromObjective);
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Bot is too close to " + this.ToString() + ". Distance: " + distanceFromObjective);
                 return false;
             }
 

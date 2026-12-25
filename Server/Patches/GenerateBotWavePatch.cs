@@ -1,4 +1,4 @@
-﻿using QuestingBots.Utils;
+using QuestingBots.Utils;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Reflection.Patching;
 using SPTarkov.Server.Core.Controllers;
@@ -61,14 +61,14 @@ namespace QuestingBots.Patches
         [PatchPostfix]
         public static void PatchPostfix(ref IEnumerable<BotBase?> __result, GenerateCondition generateRequest)
         {
-            if (!generateRequest.ExtensionData!.TryGetValue("GeneratePScav", out var generatePScavObj))
+            if (generateRequest.ExtensionData == null || !generateRequest.ExtensionData.TryGetValue("GeneratePScav", out var generatePScavObj))
             {
                 _loggingUtil.Error("GenerateCondition did not contain the required GeneratePScav flag. Falling back to default SPT behavior.");
 
                 return;
             }
 
-            if (generatePScavObj is JsonElement generatePScavElement && generatePScavElement.GetBoolean())
+            if (generatePScavObj is JsonElement generatePScavElement && generatePScavElement.ValueKind == JsonValueKind.True)
             {
                 __result = ConvertAllToPScav(__result, generateRequest.Limit);
             }

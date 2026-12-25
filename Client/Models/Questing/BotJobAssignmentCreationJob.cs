@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.BotLogic.BotMonitor.Monitors;
 using QuestingBots.Components;
@@ -33,16 +33,16 @@ namespace QuestingBots.Models.Questing
         
         public BotJobAssignment? AssignmentCreationResult => NewAssignmentReady ? _assignmentCreationResult : null;
 
-        private bool jobHasBeenRunningTooLong => _timeoutMonitor.ElapsedMilliseconds > Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.QuestSelection.Timeout;
+        private bool jobHasBeenRunningTooLong => _timeoutMonitor.ElapsedMilliseconds > QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.QuestSelection.Timeout;
         private double elapsedCycleTime => (double)_cycleTimer.ElapsedTicks / (double)Stopwatch.Frequency;
-        private bool maxCycleTimeExceeded => elapsedCycleTime > Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.QuestSelection.MaxCalcTimePerFrame;
+        private bool maxCycleTimeExceeded => elapsedCycleTime > QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.QuestSelection.MaxCalcTimePerFrame;
 
-        private int _distanceRandomness => Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.DistanceRandomness;
-        private float _maxExfilAngle => Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.ExfilDirectionMaxAngle;
-        private int _desirabilityRandomness => Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.DesirabilityRandomness;
-        private float _distanceWeighting => Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.DistanceWeighting;
-        private float _desirabilityWeighting => Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.DesirabilityWeighting;
-        private Dictionary<string, float> _exfilDirectionWeighting => Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.ExfilDirectionWeighting;
+        private int _distanceRandomness => QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.DistanceRandomness;
+        private float _maxExfilAngle => QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.ExfilDirectionMaxAngle;
+        private int _desirabilityRandomness => QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.DesirabilityRandomness;
+        private float _distanceWeighting => QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.DistanceWeighting;
+        private float _desirabilityWeighting => QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.DesirabilityWeighting;
+        private Dictionary<string, float> _exfilDirectionWeighting => QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.ExfilDirectionWeighting;
 
         public BotJobAssignmentCreationJob(BotOwner botOwner)
         {
@@ -51,7 +51,7 @@ namespace QuestingBots.Models.Questing
             BotObjectiveManager? objectiveManager = _botOwner.GetObjectiveManager();
             if (objectiveManager == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Cannot retrieve BotObjectiveManager for " + _botOwner.GetText());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot retrieve BotObjectiveManager for " + _botOwner.GetText());
                 return;
             }
 
@@ -84,7 +84,7 @@ namespace QuestingBots.Models.Questing
                 }
                 else
                 {
-                    Singleton<LoggingUtil>.Instance.LogWarning("Could not get a job assignment for bot " + _botOwner.GetText());
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Could not get a job assignment for bot " + _botOwner.GetText());
                 }
             }
             finally
@@ -122,7 +122,7 @@ namespace QuestingBots.Models.Questing
 
                 if ((objective == null) && (quest != null))
                 {
-                    //Singleton<LoggingUtil>.Instance.LogDebug("Temporarily blacklisted unavailable quest " + quest.ToString() + " for " + _botOwner.GetText());
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Temporarily blacklisted unavailable quest " + quest.ToString() + " for " + _botOwner.GetText());
                     availableQuests.Remove(quest);
                 }
                 
@@ -131,13 +131,13 @@ namespace QuestingBots.Models.Questing
                 {
                     if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                     {
-                        Singleton<LoggingUtil>.Instance.LogWarning("Waited " + _timeoutMonitor.ElapsedMilliseconds + "ms to select a quest for " + _botOwner.GetText());
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Waited " + _timeoutMonitor.ElapsedMilliseconds + "ms to select a quest for " + _botOwner.GetText());
                     }
 
                     // First try allowing the bot to repeat quests it already completed
                     if (_botOwner.TryArchiveRepeatableAssignments() > 0)
                     {
-                        Singleton<LoggingUtil>.Instance.LogWarning(_botOwner.GetText() + " cannot select any quests. Trying to select a repeatable quest early instead...");
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning(_botOwner.GetText() + " cannot select any quests. Trying to select a repeatable quest early instead...");
                         continue;
                     }
 
@@ -148,7 +148,7 @@ namespace QuestingBots.Models.Questing
 
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
             {
-                Singleton<LoggingUtil>.Instance.LogDebug("Waited " + _timeoutMonitor.ElapsedMilliseconds + "ms to select a quest for " + _botOwner.GetText());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Waited " + _timeoutMonitor.ElapsedMilliseconds + "ms to select a quest for " + _botOwner.GetText());
             }
 
             _assignmentCreationResult = new BotJobAssignment(_botOwner, quest, objective);
@@ -167,7 +167,7 @@ namespace QuestingBots.Models.Questing
             {
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                 {
-                    Singleton<LoggingUtil>.Instance.LogInfo(_botOwner.GetText() + " has been performing quest " + quest.ToString() + " for " + timeDoingQuest.Value + "s and will get a new one.");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(_botOwner.GetText() + " has been performing quest " + quest.ToString() + " for " + timeDoingQuest.Value + "s and will get a new one.");
                 }
 
                 return null;
@@ -215,18 +215,18 @@ namespace QuestingBots.Models.Questing
             // If there are still no quests available for the bot to select, give up trying to select one
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
             {
-                Singleton<LoggingUtil>.Instance.LogError(_botOwner.GetText() + " could not select any of the following quests: " + string.Join(", ", availableQuests));
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(_botOwner.GetText() + " could not select any of the following quests: " + string.Join(", ", availableQuests));
             }
             _objectiveManager.StopQuesting();
 
             // Try making the bot extract because it has nothing to do
             if (_objectiveManager.BotMonitor.GetMonitor<BotExtractMonitor>().TryInstructBotToExtract())
             {
-                Singleton<LoggingUtil>.Instance.LogWarning(_botOwner.GetText() + " cannot select any quests. Extracting instead...");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning(_botOwner.GetText() + " cannot select any quests. Extracting instead...");
                 return;
             }
 
-            Singleton<LoggingUtil>.Instance.LogError(_botOwner.GetText() + " cannot select any quests. Questing disabled.");
+            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(_botOwner.GetText() + " cannot select any quests. Questing disabled.");
         }
 
         private IEnumerator ChooseNextRandomQuest()
@@ -287,7 +287,7 @@ namespace QuestingBots.Models.Questing
                 IEnumerable<Vector3> validObjectivePositions = GetValidObjectivePositions(quest);
                 if (!validObjectivePositions.Any())
                 {
-                    Singleton<LoggingUtil>.Instance.LogWarning("No valid positions found for quest " + quest.ToString());
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("No valid positions found for quest " + quest.ToString());
 
                     questDistanceRanges.Add(quest, new Configuration.MinMaxConfig(float.MaxValue, float.MaxValue));
                     continue;
@@ -331,7 +331,7 @@ namespace QuestingBots.Models.Questing
                 IEnumerable<Vector3> validObjectivePositions = GetValidObjectivePositions(quest);
                 if (!validObjectivePositions.Any())
                 {
-                    Singleton<LoggingUtil>.Instance.LogWarning("No valid positions found for quest " + quest.ToString());
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("No valid positions found for quest " + quest.ToString());
 
                     questExfilAngleRanges.Add(quest, new Configuration.MinMaxConfig(float.MaxValue, float.MaxValue));
                     continue;
@@ -376,7 +376,7 @@ namespace QuestingBots.Models.Questing
         {
             if (quest.IsActiveForPlayer)
             {
-                return Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.DesirabilityActiveQuestMultiplier;
+                return QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.DesirabilityActiveQuestMultiplier;
             }
 
             return 1;

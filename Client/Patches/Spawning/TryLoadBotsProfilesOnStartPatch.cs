@@ -1,17 +1,18 @@
-﻿using EFT;
-using SPT.Reflection.Patching;
+using EFT;
+using SPTushonka.Reflection.Patching;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text;
-using System.Threading.Tasks;
+using Il2CppSystem.Threading.Tasks;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 
 namespace QuestingBots.Patches.Spawning
 {
     public class TryLoadBotsProfilesOnStartPatch : ModulePatch
     {
-        public static List<Task<Profile[]>> GenerateBotsTasks { get; private set; } = new List<Task<Profile[]>>();
+        public static List<Task<Il2CppReferenceArray<Profile>>> GenerateBotsTasks { get; private set; } = new List<Task<Il2CppReferenceArray<Profile>>>();
 
         public static int RemainingBotGenerationTasks => GenerateBotsTasks.Count(t => !t.IsCompleted);
 
@@ -21,7 +22,7 @@ namespace QuestingBots.Patches.Spawning
         }
 
         [PatchPostfix]
-        protected static void PatchPostfix(Task<Profile[]> __result, List<CountTypeBotWave> waves, EProfilesAskingStat stat)
+        protected static void PatchPostfix(Task<Il2CppReferenceArray<Profile>> __result, Il2CppSystem.Collections.Generic.List<CountTypeBotWave> waves, EProfilesAskingStat stat)
         {
             GenerateBotsTasks.Add(__result);
         }

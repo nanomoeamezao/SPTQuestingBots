@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -16,17 +16,17 @@ namespace QuestingBots.Components.Spawning
     {
         private static System.Random random = new System.Random();
 
-        public PMCGenerator() : base("PMC") { }
+        public PMCGenerator(IntPtr pointer) : base(pointer, "PMC") { }
 
         protected override void Init()
         {
-            RetryTimeSeconds = Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.SpawnRetryTime;
+            RetryTimeSeconds = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.SpawnRetryTime;
 
             SetMaxAliveBots();
 
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("Max PMCs on the map at the same time: " + MaxAliveBots);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Max PMCs on the map at the same time: " + MaxAliveBots);
             }
         }
 
@@ -38,12 +38,12 @@ namespace QuestingBots.Components.Spawning
         protected override int GetMaxGeneratedBots()
         {
             // Check if PMC's are allowed to spawn in the raid
-            if (!PlayerWantsBotsInRaid() && !(Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled && Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.AlwaysSpawnPMCs))
+            if (!PlayerWantsBotsInRaid() && !(QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled && QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.AlwaysSpawnPMCs))
             {
                 return 0;
             }
 
-            if (!BotsAllowedToSpawnInCurrentLocation(Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.PMCs))
+            if (!BotsAllowedToSpawnInCurrentLocation(QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.PMCs))
             {
                 return 0;
             }
@@ -51,7 +51,7 @@ namespace QuestingBots.Components.Spawning
             int pmcCount = gePmcCount();
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
             {
-                Singleton<LoggingUtil>.Instance.LogInfo(pmcCount + " " + BotTypeName + "s will be generated");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(pmcCount + " " + BotTypeName + "s will be generated");
             }
 
             return pmcCount;
@@ -62,8 +62,8 @@ namespace QuestingBots.Components.Spawning
             Configuration.MinMaxConfig pmcCountRange = GetMinMaxPmcCount();
 
             // Determine how much to reduce the initial PMC's based on raid ET (used for Scav runs)
-            double playerCountFactor = Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.PMCs.FractionOfMaxPlayersVsRaidET.InterpolateForFirstCol(RaidHelpers.GetRaidTimeRemainingFraction());
-            double lobbySizeMultipler = GetLobbySizeMultiplier(Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.PMCs);
+            double playerCountFactor = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.PMCs.FractionOfMaxPlayersVsRaidET.InterpolateForFirstCol(RaidHelpers.GetRaidTimeRemainingFraction());
+            double lobbySizeMultipler = GetLobbySizeMultiplier(QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.PMCs);
 
             if (playerCountFactor < lobbySizeMultipler)
             {
@@ -74,10 +74,10 @@ namespace QuestingBots.Components.Spawning
                 pmcCountRange *= lobbySizeMultipler;
             }
 
-            pmcCountRange *= Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.PMCs.FractionOfMaxPlayers;
+            pmcCountRange *= QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.PMCs.FractionOfMaxPlayers;
 
             int pmcCount = (int)pmcCountRange.Max;
-            if (Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.PMCs.LobbySizeReduction.RandomizeBetweenMinAndMaxPlayers)
+            if (QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.PMCs.LobbySizeReduction.RandomizeBetweenMinAndMaxPlayers)
             {
                 pmcCount = random.Next((int)pmcCountRange.Min, (int)pmcCountRange.Max);
             }
@@ -91,21 +91,21 @@ namespace QuestingBots.Components.Spawning
         protected override async Task<Models.BotSpawnInfo> GenerateBotGroupTask()
         {
             // Spawn smaller PMC groups later in raids
-            double groupSizeFactor = Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.PMCs.FractionOfMaxPlayersVsRaidET.InterpolateForFirstCol(RaidHelpers.GetRaidTimeRemainingFraction());
+            double groupSizeFactor = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.PMCs.FractionOfMaxPlayersVsRaidET.InterpolateForFirstCol(RaidHelpers.GetRaidTimeRemainingFraction());
 
             // Determine how many bots to spawn in the group, but do not exceed the maximum number of bots allowed to spawn
-            int botsInGroup = (int)Math.Round(Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.PMCs.BotsPerGroupDistribution.GetValueFromTotalChanceFraction(random.NextDouble()));
+            int botsInGroup = (int)Math.Round(QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.PMCs.BotsPerGroupDistribution.GetValueFromTotalChanceFraction(random.NextDouble()));
             botsInGroup = (int)Math.Ceiling(botsInGroup * Math.Min(1, groupSizeFactor));
             botsInGroup = (int)Math.Min(botsInGroup, MaxBotsToGenerate);
             botsInGroup = (int)Math.Max(botsInGroup, 1);
 
             // Determine the difficulty for the new bot group
             Components.LocationData locationData = Singleton<GameWorld>.Instance.GetComponent<Components.LocationData>();
-            BotDifficulty botDifficulty = GetBotDifficulty(locationData.CurrentRaidSettings.WavesSettings.BotDifficulty, Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.PMCs.BotDifficultyAsOnline);
+            BotDifficulty botDifficulty = GetBotDifficulty(locationData.CurrentRaidSettings.WavesSettings.BotDifficulty, QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.PMCs.BotDifficultyAsOnline);
 
             // Randomly select the PMC faction (BEAR or USEC) for all of the bots in the group
             WildSpawnType spawnType = WildSpawnType.pmcBEAR;
-            if (random.Next(1, 100) <= Singleton<ConfigUtil>.Instance.CurrentUSECChance)
+            if (random.Next(1, 100) <= QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentUSECChance)
             {
                 spawnType = WildSpawnType.pmcUSEC;
             }
@@ -113,7 +113,7 @@ namespace QuestingBots.Components.Spawning
             Models.BotSpawnInfo group = await GenerateBotGroup(spawnType, botDifficulty, botsInGroup);
 
             // Set the maximum spawn time for the PMC group
-            float minTimeRemaining = Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.PMCs.MinRaidTimeRemaining;
+            float minTimeRemaining = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.PMCs.MinRaidTimeRemaining;
             group.RaidETRangeToSpawn.Max = RaidHelpers.OriginalEscapeTimeSeconds - minTimeRemaining;
 
             return group;
@@ -123,7 +123,7 @@ namespace QuestingBots.Components.Spawning
         {
             Components.LocationData locationData = Singleton<GameWorld>.Instance.GetComponent<Components.LocationData>();
             EPlayerSideMask playerMask = RaidHelpers.IsBeginningOfRaid() ? EPlayerSideMask.Pmc : EPlayerSideMask.All;
-            float minDistanceFromOtherPlayers = GetMinSpawnDistanceFromOtherPlayers(Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.PMCs) + 5;
+            float minDistanceFromOtherPlayers = GetMinSpawnDistanceFromOtherPlayers(QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.PMCs) + 5;
 
             string[] allGeneratedProfileIDs = Singleton<GameWorld>.Instance.GetComponent<BotGenerationManager>().GetAllGeneratedBotProfileIDs().ToArray();
             Vector3[] positionsToAvoid = Singleton<GameWorld>.Instance.AllAlivePlayersList
@@ -139,26 +139,26 @@ namespace QuestingBots.Components.Spawning
                 .ToArray();
             
             SpawnPointParams? spawnPoint = locationData.TryGetFurthestSpawnPointFromPositions(positionsToAvoid, ESpawnCategoryMask.Player, playerMask, excludedSpawnpoints, minDistanceFromOtherPlayers);
-            if (!spawnPoint.HasValue)
+            if (spawnPoint == null)
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Could not find a spawn point for PMC group");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Could not find a spawn point for PMC group");
                 return Enumerable.Empty<Vector3>();
             }
 
             // Create a list of spawn points at the selected location
-            IEnumerable<SpawnPointParams> spawnPointsForGroup = locationData.GetNearestSpawnPoints(spawnPoint.Value.Position.ToUnityVector3(), botGroup.Data.Count, excludedSpawnpoints);
+            IEnumerable<SpawnPointParams> spawnPointsForGroup = locationData.GetNearestSpawnPoints(spawnPoint.Position.ToUnityVector3(), botGroup.Data.Count, excludedSpawnpoints);
             if (!spawnPointsForGroup.Any())
             {
-                Singleton<LoggingUtil>.Instance.LogError("No valid spawn positions found for spawn point " + spawnPoint.Value.Position.ToUnityVector3().ToString());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("No valid spawn positions found for spawn point " + spawnPoint.Position.ToUnityVector3().ToString());
                 return Enumerable.Empty<Vector3>();
             }
 
             // Ensure none of the spawn points are too close to other players or bots
             IEnumerable<Vector3> spawnPositionsForGroup = spawnPointsForGroup.Select(p => p.Position.ToUnityVector3());
-            float minSpawnDistance = GetMinSpawnDistanceFromOtherPlayers(Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.PMCs);
+            float minSpawnDistance = GetMinSpawnDistanceFromOtherPlayers(QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.PMCs);
             if (locationData.AreAnyPositionsCloseToOtherPlayers(spawnPositionsForGroup, minSpawnDistance, out float distance))
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Cannot spawn " + BotTypeName + " group at " + spawnPoint.Value.Position.ToUnityVector3().ToString() + ". Another player is " + distance + "m away.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Cannot spawn " + BotTypeName + " group at " + spawnPoint.Position.ToUnityVector3().ToString() + ". Another player is " + distance + "m away.");
                 return Enumerable.Empty<Vector3>();
             }
 

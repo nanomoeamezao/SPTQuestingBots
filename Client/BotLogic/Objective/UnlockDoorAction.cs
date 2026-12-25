@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.BotLogic.BotMonitor;
 using QuestingBots.Helpers;
@@ -41,7 +41,7 @@ namespace QuestingBots.BotLogic.Objective
             {
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                 {
-                    Singleton<LoggingUtil>.Instance.LogDebug(BotOwner.GetText() + " does not need to unlock " + DesiredWorldInteractiveObject!.Id);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug(BotOwner.GetText() + " does not need to unlock " + DesiredWorldInteractiveObject!.Id);
                 }
                 return;
             }
@@ -50,14 +50,14 @@ namespace QuestingBots.BotLogic.Objective
             {
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                 {
-                    Singleton<LoggingUtil>.Instance.LogDebug(BotOwner.GetText() + " does not need a new key to open " + DesiredWorldInteractiveObject!.Id);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug(BotOwner.GetText() + " does not need a new key to open " + DesiredWorldInteractiveObject!.Id);
                 }
                 return;
             }
 
             if (!IsWorldInteractiveObjectAllowedToBeUnlocked())
             {
-                Singleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " cannot unlock " + DesiredWorldInteractiveObject!.Id);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " cannot unlock " + DesiredWorldInteractiveObject!.Id);
                 ObjectiveManager.FailObjective();
                 return;
             }
@@ -99,7 +99,7 @@ namespace QuestingBots.BotLogic.Objective
 
             if (DesiredWorldInteractiveObject == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError("WorldInteractiveObject no longer exists");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("WorldInteractiveObject no longer exists");
                 ObjectiveManager.FailObjective();
 
                 return;
@@ -107,7 +107,7 @@ namespace QuestingBots.BotLogic.Objective
 
             if (!interactionPosition.HasValue)
             {
-                Singleton<LoggingUtil>.Instance.LogError(BotOwner.GetText() + " cannot find the appropriate interaction position for " + DesiredWorldInteractiveObject.Id);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(BotOwner.GetText() + " cannot find the appropriate interaction position for " + DesiredWorldInteractiveObject.Id);
                 ObjectiveManager.FailObjective();
 
                 return;
@@ -126,14 +126,14 @@ namespace QuestingBots.BotLogic.Objective
             {
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                 {
-                    Singleton<LoggingUtil>.Instance.LogWarning(DesiredWorldInteractiveObject.Id + " has already been " + InteractionVerbPastTense);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning(DesiredWorldInteractiveObject.Id + " has already been " + InteractionVerbPastTense);
                 }
                 InteractionComplete();
 
                 return;
             }
 
-            if (!TryGoToWorldInteractiveObject(interactionPosition!.Value, Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.MaxDistanceToUnlock))
+            if (!TryGoToWorldInteractiveObject(interactionPosition!.Value, QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.MaxDistanceToUnlock))
             {
                 return;
             }
@@ -161,7 +161,7 @@ namespace QuestingBots.BotLogic.Objective
             // Report that the door has been unlocked, and wait a few seconds before allowing the bot to recalculate its path to its quest objective.
             // If the questing layer is not paused, there will not be enough time for the NavMesh to update, and the bot will fail its objective. 
             ObjectiveManager.DoorIsUnlocked();
-            ObjectiveManager.PauseRequest = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.PauseTimeAfterUnlocking;
+            ObjectiveManager.PauseRequest = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.PauseTimeAfterUnlocking;
 
             // Assume the door has been unlocked because bots will constantly try breaching some doors otherwise
             Singleton<GameWorld>.Instance.GetComponent<Components.LocationData>().ReportUnlockedDoor(DesiredWorldInteractiveObject!);
@@ -177,7 +177,7 @@ namespace QuestingBots.BotLogic.Objective
             }
             if (interactionPosition == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError(BotOwner.GetText() + " cannot find the appropriate interaction position for door " + DesiredWorldInteractiveObject!.Id);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(BotOwner.GetText() + " cannot find the appropriate interaction position for door " + DesiredWorldInteractiveObject!.Id);
                 return false;
             }
 

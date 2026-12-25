@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -32,7 +32,7 @@ namespace QuestingBots.Models.Questing
     public class BotQuestObjectiveStep
     {
         [JsonProperty("waitTimeAfterCompleting")]
-        public double WaitTimeAfterCompleting { get; set; } = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.DefaultWaitTimeAfterObjectiveCompletion;
+        public double WaitTimeAfterCompleting { get; set; } = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.DefaultWaitTimeAfterObjectiveCompletion;
 
         [JsonProperty("position")]
         public SerializableVector3? SerializablePosition { get; set; } = null;
@@ -57,7 +57,7 @@ namespace QuestingBots.Models.Questing
         public float MaxDistance { get; set; } = 5;
 
         [JsonProperty("chanceOfHavingKey")]
-        public float ChanceOfHavingKey { get; set; } = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.DefaultChanceOfBotsHavingKeys;
+        public float ChanceOfHavingKey { get; set; } = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.DefaultChanceOfBotsHavingKeys;
 
         [JsonProperty("forceUnlock")]
         public bool ForceUnlock { get; set; } = false;
@@ -85,7 +85,7 @@ namespace QuestingBots.Models.Questing
                     }
                     else
                     {
-                        Singleton<LoggingUtil>.Instance.LogWarning("SerializablePosition is invalid for step: " + SerializablePosition?.ToString() ?? " [NULL]");
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("SerializablePosition is invalid for step: " + SerializablePosition?.ToString() ?? " [NULL]");
                     }
                 }
 
@@ -163,14 +163,13 @@ namespace QuestingBots.Models.Questing
         {
             if (SerializablePosition == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Objective step does not have a position defined for it.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Objective step does not have a position defined for it.");
                 return false;
             }
 
             Vector3? navMeshPosition = Singleton<GameWorld>.Instance.GetComponent<Components.LocationData>().FindNearestNavMeshPosition(SerializablePosition.ToUnityVector3(), maxDistance);
             if (!navMeshPosition.HasValue)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Cannot find NavMesh position for " + SerializablePosition.ToUnityVector3().ToString());
                 return false;
             }
 

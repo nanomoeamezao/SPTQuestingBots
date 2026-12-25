@@ -1,4 +1,4 @@
-﻿using QuestingBots.Helpers;
+using QuestingBots.Helpers;
 using QuestingBots.Services.Internal;
 using QuestingBots.Utils;
 using SPTarkov.DI.Annotations;
@@ -137,11 +137,7 @@ namespace QuestingBots.Services.Spawning
                     continue;
                 }
 
-                ChancedEnemy enemy = new ChancedEnemy();
-                enemy.Role = enemyRole;
-                enemy.EnemyChance = 100;
-
-                chancedEnemies.Add(enemy);
+                chancedEnemies.Add(new ChancedEnemy { Role = enemyRole, EnemyChance = 100 });
             }
         }
 

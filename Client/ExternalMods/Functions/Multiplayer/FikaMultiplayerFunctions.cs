@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.Utils;
 using System;
@@ -31,7 +31,7 @@ namespace QuestingBots.ExternalMods.Functions.Multiplayer
         {
             if (_getPlayerFunc == null)
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Fika sync plugin did not register a GetPlayer function. Using base function.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Fika sync plugin did not register a GetPlayer function. Using base function.");
 
                 return base.GetPlayer(netId);
             }
@@ -43,7 +43,7 @@ namespace QuestingBots.ExternalMods.Functions.Multiplayer
         {
             if (_getMyPlayerFunc == null)
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Fika sync plugin did not register a GetMyPlayer function. Using base function.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Fika sync plugin did not register a GetMyPlayer function. Using base function.");
 
                 return base.GetMyPlayer();
             }
@@ -55,7 +55,7 @@ namespace QuestingBots.ExternalMods.Functions.Multiplayer
         {
             if (_getPlayersFunc == null)
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Fika sync plugin did not register a GetAlivePayers function. Using base function.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Fika sync plugin did not register a GetAlivePayers function. Using base function.");
 
                 return base.GetAllAlivePlayers();
             }
@@ -67,7 +67,7 @@ namespace QuestingBots.ExternalMods.Functions.Multiplayer
         {
             if (_getHumanPlayersFunc == null)
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Fika sync plugin did not register a GetAliveHumanPayers function. Using base function.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Fika sync plugin did not register a GetAliveHumanPayers function. Using base function.");
 
                 return base.GetAllAliveHumanPlayers();
             }

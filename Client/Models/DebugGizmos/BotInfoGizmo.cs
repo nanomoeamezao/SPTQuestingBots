@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.Components;
 using QuestingBots.Helpers;
@@ -7,7 +7,7 @@ using QuestingBots.Utils;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
+using StringBuilder = Il2CppSystem.Text.StringBuilder;
 using System.Threading.Tasks;
 using UnityEngine;
 
@@ -29,12 +29,12 @@ namespace QuestingBots.Models.DebugGizmos
 
         public override bool ReadyToDispose()
         {
-            if (!Singleton<PlayerData>.Instantiated)
+            if (!QuestingBots.Utils.ManagedSingleton<PlayerData>.Instantiated)
             {
                 return false;
             }
 
-            Player? botPlayer = Singleton<PlayerData>.Instance.GetPlayer(_debugInfoSource.NetId);
+            Player? botPlayer = QuestingBots.Utils.ManagedSingleton<PlayerData>.Instance.GetPlayer(_debugInfoSource.NetId);
             return (botPlayer == null) || !botPlayer.HealthController.IsAlive;
         }
 
@@ -58,12 +58,12 @@ namespace QuestingBots.Models.DebugGizmos
 
         private void updateOverlayText(StringBuilder sb)
         {
-            if (!Singleton<PlayerData>.Instantiated)
+            if (!QuestingBots.Utils.ManagedSingleton<PlayerData>.Instantiated)
             {
                 return;
             }
 
-            Player? botPlayer = Singleton<PlayerData>.Instance.GetPlayer(_debugInfoSource.NetId);
+            Player? botPlayer = QuestingBots.Utils.ManagedSingleton<PlayerData>.Instance.GetPlayer(_debugInfoSource.NetId);
             string botInfoText = botPlayer.GetText();
 
             sb.AppendLabeledValue(_debugInfoSource.BotType.ToString(), botInfoText, _debugInfoSource.GetDebugColor(), Color.white);
@@ -95,7 +95,7 @@ namespace QuestingBots.Models.DebugGizmos
 
             if (_debugInfoSource.HasCurrentEnemy)
             {
-                Player? enemyPlayer = Singleton<PlayerData>.Instance.GetPlayer(_debugInfoSource.CurrentEnemyPlayerId);
+                Player? enemyPlayer = QuestingBots.Utils.ManagedSingleton<PlayerData>.Instance.GetPlayer(_debugInfoSource.CurrentEnemyPlayerId);
                 if (enemyPlayer != null)
                 {
                     double enemyDistance = Math.Round(Vector3.Distance(botPlayer.Position, enemyPlayer.Position), 1);
@@ -105,7 +105,7 @@ namespace QuestingBots.Models.DebugGizmos
 
             if (_debugInfoSource.HasBoss)
             {
-                Player? boss = Singleton<PlayerData>.Instance.GetPlayer(_debugInfoSource.BossPlayerId);
+                Player? boss = QuestingBots.Utils.ManagedSingleton<PlayerData>.Instance.GetPlayer(_debugInfoSource.BossPlayerId);
                 if (boss != null)
                 {
                     sb.AppendLabeledValue("Boss", boss.GetText(), Color.white, Color.white);
@@ -140,7 +140,7 @@ namespace QuestingBots.Models.DebugGizmos
 
         public override void Draw()
         {
-            if (!Singleton<PlayerData>.Instantiated)
+            if (!QuestingBots.Utils.ManagedSingleton<PlayerData>.Instantiated)
             {
                 return;
             }
@@ -150,17 +150,17 @@ namespace QuestingBots.Models.DebugGizmos
                 return;
             }
 
-            Player? botPlayer = Singleton<PlayerData>.Instance.GetPlayer(_debugInfoSource.NetId);
+            Player? botPlayer = QuestingBots.Utils.ManagedSingleton<PlayerData>.Instance.GetPlayer(_debugInfoSource.NetId);
             if (botPlayer == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Cannot get position for bot with NetId=" + _debugInfoSource.NetId);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot get position for bot with NetId=" + _debugInfoSource.NetId);
                 return;
             }
 
-            Player? myPlayer = Singleton<PlayerData>.Instance.GetMyPlayer();
+            Player? myPlayer = QuestingBots.Utils.ManagedSingleton<PlayerData>.Instance.GetMyPlayer();
             if (myPlayer == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Cannot get your position");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot get your position");
                 return;
             }
 

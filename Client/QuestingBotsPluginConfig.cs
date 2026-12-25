@@ -1,9 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using BepInEx.Configuration;
+using BepInEx.Unity.IL2CPP.Configuration;
 using Comfort.Common;
 using EFT;
 using QuestingBots.Helpers;
@@ -140,7 +141,7 @@ namespace QuestingBots
             MinSprintingDistance = Config.Bind("Main", "Sprinting Distance Limit from Objectives (m)",
                 3, new ConfigDescription("Bots will not be allowed to sprint if they are within this distance from their objective", new AcceptableValueRange<int>(0, 75)));
 
-            if (Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.Enabled)
+            if (QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.Enabled)
             {
                 ScavLimitsEnabled = Config.Bind("Scav Spawn Restrictions", "Enable Scav Spawn Restrictions",
                     false, "Restrict where and how frequently Scavs are allowed to spawn");
@@ -154,8 +155,8 @@ namespace QuestingBots
                     15, new ConfigDescription("The maximum number of Scavs that can be alive at the same time (including Sniper Scavs)", new AcceptableValueRange<int>(5, 25)));
             }
 
-            int minDistanceAILimitNormal = Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled && Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.AllowZeroDistanceSleeping ? 0 : 50;
-            int minDistanceAILimitQuesting = Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled && Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.AllowZeroDistanceSleeping ? 0 : 25;
+            int minDistanceAILimitNormal = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled && QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.AllowZeroDistanceSleeping ? 0 : 50;
+            int minDistanceAILimitQuesting = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled && QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.AllowZeroDistanceSleeping ? 0 : 25;
 
             SleepingEnabled = Config.Bind("AI Limiter", "Enable AI Limiting",
                 true, "Improve FPS by minimizing CPU load for AI out of certain ranges");

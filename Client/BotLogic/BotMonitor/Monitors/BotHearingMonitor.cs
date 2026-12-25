@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.BotLogic.HiveMind;
 using QuestingBots.Components;
@@ -27,7 +27,7 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
         private bool soundPlayedEventAdded = false;
         private BotHeardSoundData? lastSoundData = null;
         private AbstractHearingFunction hearingFunction = null!;
-        private double suspiciousTime = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.SuspiciousTime.Min;
+        private double suspiciousTime = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.SuspiciousTime.Min;
         private float maxSuspiciousTime = 60;
         private float nextTimeSuspicionAllowed = 0;
         private Stopwatch totalSuspiciousTimer = new Stopwatch();
@@ -42,7 +42,7 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
 
         public BotHearingMonitor(BotOwner _botOwner) : base(_botOwner)
         {
-            if (random.Next(1, 100) <= Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.ChanceToInvestigateSounds)
+            if (random.Next(1, 100) <= QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.ChanceToInvestigateSounds)
             {
                 WillInvestigateSounds = false;
             }
@@ -52,7 +52,7 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
         {
             hearingFunction = ExternalModHandler.CreateHearingFunction(BotOwner);
 
-            if (!Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.Enabled)
+            if (!QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.Enabled)
             {
                 return;
             }
@@ -122,7 +122,7 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
             bool wasSuspiciousTooLong = totalSuspiciousTimer.ElapsedMilliseconds / 1000 > maxSuspiciousTime;
             if (wasSuspiciousTooLong && totalSuspiciousTimer.IsRunning)
             {
-                //Singleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " has been suspicious for too long");
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " has been suspicious for too long");
             }
 
             if (!wasSuspiciousTooLong && shouldBeSuspicious(suspiciousTime))
@@ -130,7 +130,7 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
                 if (!BotHiveMindMonitor.GetValueForBot(BotHiveMindSensorType.IsSuspicious, BotOwner))
                 {
                     suspiciousTime = updateSuspiciousTime();
-                    //Singleton<LoggingUtil>.Instance.LogInfo("Bot " + BotOwner.GetText() + " will be suspicious for " + suspiciousTime + " seconds");
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Bot " + BotOwner.GetText() + " will be suspicious for " + suspiciousTime + " seconds");
 
                     BotMonitor.GetMonitor<BotLootingMonitor>().TryPreventBotFromLooting((float)suspiciousTime);
                 }
@@ -144,11 +144,11 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
                 return true;
             }
 
-            if (notSuspiciousTimer.ElapsedMilliseconds / 1000 > Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.SuspicionCooldownTime)
+            if (notSuspiciousTimer.ElapsedMilliseconds / 1000 > QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.SuspicionCooldownTime)
             {
                 if (wasSuspiciousTooLong)
                 {
-                    //Singleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " is now allowed to be suspicious");
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " is now allowed to be suspicious");
                 }
 
                 totalSuspiciousTimer.Reset();
@@ -185,8 +185,8 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
         private int updateSuspiciousTime()
         {
             System.Random random = new System.Random();
-            int min = (int)Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.SuspiciousTime.Min;
-            int max = (int)Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.SuspiciousTime.Max;
+            int min = (int)QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.SuspiciousTime.Min;
+            int max = (int)QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.SuspiciousTime.Max;
 
             return random.Next(min, max);
         }
@@ -195,17 +195,17 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
         {
             string locationId = Singleton<GameWorld>.Instance.GetComponent<Components.LocationData>().CurrentLocation.Id;
 
-            if (Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.MaxSuspiciousTime.ContainsKey(locationId))
+            if (QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.MaxSuspiciousTime.ContainsKey(locationId))
             {
-                maxSuspiciousTime = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.MaxSuspiciousTime[locationId];
+                maxSuspiciousTime = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.MaxSuspiciousTime[locationId];
             }
-            else if (Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.MaxSuspiciousTime.ContainsKey("default"))
+            else if (QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.MaxSuspiciousTime.ContainsKey("default"))
             {
-                maxSuspiciousTime = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.MaxSuspiciousTime["default"];
+                maxSuspiciousTime = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.MaxSuspiciousTime["default"];
             }
             else
             {
-                Singleton<LoggingUtil>.Instance.LogError("Could not set max suspicious time for " + BotOwner.GetText() + ". Defaulting to 60s.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Could not set max suspicious time for " + BotOwner.GetText() + ". Defaulting to 60s.");
             }
         }
 
@@ -231,10 +231,10 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
 
             // Adjust the sound power based on the bot's loadout and the type of noise
             float adjustedPower = power * BotOwner.HearingMultiplier();
-            adjustedPower *= (type == AISoundType.step) ? Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.LoudnessMultiplierFootsteps : 1;
-            if (adjustedPower < Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.MinCorrectedSoundPower)
+            adjustedPower *= (type == AISoundType.step) ? QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.LoudnessMultiplierFootsteps : 1;
+            if (adjustedPower < QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.MinCorrectedSoundPower)
             {
-                //Singleton<LoggingUtil>.Instance.LogInfo("Power: " + power + ", Adjusted Power: " + adjustedPower);
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Power: " + power + ", Adjusted Power: " + adjustedPower);
                 return;
             }
 
@@ -252,16 +252,16 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
                 return;
             }
 
-            //Singleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " heard " + type.ToString() + " " + dist + "m away from " + iplayer.GetText());
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " heard " + type.ToString() + " " + dist + "m away from " + iplayer.GetText());
 
             // Don't pay attention to another bot unless it's making more noise
-            float loudnessThresholdToChangeTarget = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.LoudnessThresholdToChangeTarget;
+            float loudnessThresholdToChangeTarget = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.LoudnessThresholdToChangeTarget;
             if ((lastSoundData != null) && (iplayer != lastSoundData.EnemyPlayer) && (loudness < lastSoundData.Loundness * loudnessThresholdToChangeTarget))
             {
                 return;
             }
 
-            int minSuspiciousTime = (int)Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.SuspiciousTime.Min;
+            int minSuspiciousTime = (int)QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.SuspiciousTime.Min;
             if ((lastSoundData != null) && (lastSoundData.Time + minSuspiciousTime < Time.time) && (loudness < lastSoundData.Loundness / loudnessThresholdToChangeTarget))
             {
                 return;
@@ -272,18 +272,18 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
             {
                 lastSoundData = new BotHeardSoundData(Time.time, loudness, iplayer, lastSoundData?.EstimatedPosition, lastSoundData?.PositionError);
 
-                //Singleton<LoggingUtil>.Instance.LogDebug(BotOwner.GetText() + " heard " + iplayer.GetText() + " but could not identify where");
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug(BotOwner.GetText() + " heard " + iplayer.GetText() + " but could not identify where");
                 return;
             }
 
             lastSoundData = new BotHeardSoundData(Time.time, loudness, iplayer, estimatedPosition.Value, positionError);
-            //Singleton<LoggingUtil>.Instance.LogDebug(BotOwner.GetText() + " heard " + iplayer.GetText() + " " + distanceToSound + "m away (loudness=" + loudness + ", error=" + positionError + "m)");
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug(BotOwner.GetText() + " heard " + iplayer.GetText() + " " + distanceToSound + "m away (loudness=" + loudness + ", error=" + positionError + "m)");
         }
 
         private Vector3? estimateSoundPosition(Vector3 actualPosition, float loudness, float botHearingRange, out float positionError)
         {
-            MinMaxConfig estimatedSoundPostionError = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.EstimatedSoundPositionError;
-            float loudnessGain = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.LoudnessGain;
+            MinMaxConfig estimatedSoundPostionError = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.EstimatedSoundPositionError;
+            float loudnessGain = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.LoudnessGain;
             double error = Math.Max(0, 1.0 - (loudness * loudnessGain / botHearingRange)) * estimatedSoundPostionError.Max;
 
             float lastPositionError = lastSoundData?.PositionError ?? float.MaxValue;
@@ -314,19 +314,19 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
             switch (soundType)
             {
                 case AISoundType.step:
-                    if (distance < Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.MaxDistanceFootsteps)
+                    if (distance < QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.MaxDistanceFootsteps)
                     {
                         return false;
                     }
                     break;
                 case AISoundType.gun:
-                    if (distance < Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.MaxDistanceGunfire)
+                    if (distance < QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.MaxDistanceGunfire)
                     {
                         return false;
                     }
                     break;
                 case AISoundType.silencedGun:
-                    if (distance < Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.MaxDistanceGunfireSuppressed)
+                    if (distance < QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.HearingSensor.MaxDistanceGunfireSuppressed)
                     {
                         return false;
                     }

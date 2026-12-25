@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -41,14 +41,14 @@ namespace QuestingBots.ExternalMods.Functions.Loot
             {
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                 {
-                    Singleton<LoggingUtil>.Instance.LogDebug("Preventing " + BotOwner.GetText() + " from looting");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Preventing " + BotOwner.GetText() + " from looting");
                 }
 
                 return true;
             }
             else
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Cannot prevent " + BotOwner.GetText() + " from looting. Looting Bots Interop not initialized properly or is outdated.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Cannot prevent " + BotOwner.GetText() + " from looting. Looting Bots Interop not initialized properly or is outdated.");
             }
 
             return false;
@@ -60,14 +60,14 @@ namespace QuestingBots.ExternalMods.Functions.Loot
             {
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                 {
-                    Singleton<LoggingUtil>.Instance.LogDebug("Instructing " + BotOwner.GetText() + " to loot now");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Instructing " + BotOwner.GetText() + " to loot now");
                 }
 
                 return true;
             }
             else
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Cannot instruct " + BotOwner.GetText() + " to loot. Looting Bots Interop not initialized properly or is outdated.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Cannot instruct " + BotOwner.GetText() + " to loot. Check this bot type's allowed loot and Looting Bots integration.");
             }
 
             return false;

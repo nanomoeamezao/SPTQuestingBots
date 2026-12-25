@@ -15,23 +15,9 @@ namespace QuestingBots.BotLogic.Objective
             SetBaseAction(AIActionsList.CreateNode(BotLogicDecision.lay, BotOwner));
         }
 
-        public override void Start()
-        {
-            base.Start();
-
-            BotOwner.PatrollingData.Pause();
-        }
-
-        public override void Stop()
-        {
-            base.Stop();
-
-            BotOwner.PatrollingData.Unpause();
-        }
-
         public override void Update(DrakiaXYZ.BigBrain.Brains.CustomLayer.ActionData data)
         {
-            UpdateBaseAction(data);
+            UpdateBaseAction();
 
             // If the bot is travelling to its objective location, have it look where it's going. If it's at its objective location, have it
             // look where it came from because that's where threats will most likely appear. 

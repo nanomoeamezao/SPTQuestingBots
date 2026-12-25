@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.Controllers;
 using QuestingBots.Helpers;
@@ -18,61 +18,105 @@ namespace QuestingBots.Components
 {
     public class DebugData : MonoBehaviour
     {
+        public DebugData(IntPtr pointer) : base(pointer) { }
+
         public static List<string> BotFilter = new List<string>();
         private readonly static float markerRadius = 0.5f;
 
         private List<AbstractDebugGizmo> _gizmos = new List<AbstractDebugGizmo>();
-        private Dictionary<int, IBotDebugInfoSource> _botDebugInfoSources = new Dictionary<int, IBotDebugInfoSource>();
+        private readonly Dictionary<int, BotDebugRegistration> _botDebugInfoSources = new();
+
+        private sealed record BotDebugRegistration(IBotDebugInfoSource Source, IBotDebugStaticInfo StaticInfo, BotInfoGizmo InfoGizmo, AbstractDebugGizmo[] Gizmos);
 
         private int jobAssignmentGizmoCount => _gizmos.Count(gizmo => gizmo is Models.DebugGizmos.JobAssignmentGizmo);
 
         [Benchmark]
         public void RegisterLocalBot(BotOwner bot)
         {
+            if (_botDebugInfoSources.TryGetValue(bot.Id, out var registration))
+            {
+                if (registration.Source is LocalBotDebugInfoSource local
+                    && local.Bot.Pointer == bot.Pointer && local.ProfileId == bot.Profile.Id)
+                {
+                    return;
+                }
+
+                RemoveBotDebugInfo(bot.Id, registration);
+            }
+
             LocalBotDebugInfoSource source = new LocalBotDebugInfoSource(bot);
-            RegisterBot_Internal(source);
+            RegisterBot_Internal(source, source);
 
             if (!TryRegisterBotDebugInfo(source))
             {
-                Singleton<LoggingUtil>.Instance.LogError("Could not register bot debug info for " + bot.GetText());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Could not register bot debug info for " + bot.GetText());
             }
         }
 
-        private void RegisterBot_Internal(IBotDebugInfoSource source)
+        private void RegisterBot_Internal(IBotDebugInfoSource source, IBotDebugStaticInfo staticInfo)
         {
-            _botDebugInfoSources.Add(source.NetId, source);
-            _gizmos.Add(new BotInfoGizmo(source));
-            _gizmos.Add(new BotPathVisualizationGizmo(source, Color.magenta));
-            _gizmos.Add(new BotObjectivePositionMarkerGizmo(source, markerRadius));
-            _gizmos.Add(new BotPathTargetMarkerGizmo(source, markerRadius));
-            _gizmos.Add(new BotPathCurrentCornerMarkerGizmo(source, markerRadius));
+            var infoGizmo = new BotInfoGizmo(source);
+            AbstractDebugGizmo[] gizmos =
+            {
+                infoGizmo,
+                new BotPathVisualizationGizmo(source, Color.magenta),
+                new BotObjectivePositionMarkerGizmo(source, markerRadius),
+                new BotPathTargetMarkerGizmo(source, markerRadius),
+                new BotPathCurrentCornerMarkerGizmo(source, markerRadius)
+            };
+            _botDebugInfoSources.Add(source.NetId, new BotDebugRegistration(source, staticInfo, infoGizmo, gizmos));
+            _gizmos.AddRange(gizmos);
+        }
+
+        internal void UnregisterLocalBot(BotOwner bot)
+        {
+            if (_botDebugInfoSources.TryGetValue(bot.Id, out var registration)
+                && registration.Source is LocalBotDebugInfoSource local && local.Bot.Pointer == bot.Pointer)
+            {
+                RemoveBotDebugInfo(bot.Id, registration);
+            }
+        }
+
+        private void RemoveBotDebugInfo(int netId, BotDebugRegistration registration)
+        {
+            _botDebugInfoSources.Remove(netId);
+            if (ManagedSingleton<PlayerData>.Instantiated)
+            {
+                ManagedSingleton<PlayerData>.Instance.UnregisterBotDebugInfo(netId, registration.StaticInfo);
+            }
+
+            foreach (AbstractDebugGizmo gizmo in registration.Gizmos)
+            {
+                _gizmos.Remove(gizmo);
+                gizmo.Dispose();
+            }
         }
 
         private bool TryRegisterBotDebugInfo(IBotDebugStaticInfo data)
         {
-            if (!Singleton<PlayerData>.Instantiated)
+            if (!QuestingBots.Utils.ManagedSingleton<PlayerData>.Instantiated)
             {
                 return true;
             }
 
-            Player? botPlayer = Singleton<PlayerData>.Instance.GetPlayer(data.NetId);
+            Player? botPlayer = QuestingBots.Utils.ManagedSingleton<PlayerData>.Instance.GetPlayer(data.NetId);
             if (botPlayer == null)
             {
                 return false;
             }
 
-            Singleton<PlayerData>.Instance.RegisterBotDebugInfo(botPlayer, data);
+            QuestingBots.Utils.ManagedSingleton<PlayerData>.Instance.RegisterBotDebugInfo(botPlayer, data);
             return true;
         }
 
         public bool TryUpdateClientBotStaticInfo(IBotDebugStaticInfo data)
         {
-            if (_botDebugInfoSources.TryGetValue(data.NetId, out IBotDebugInfoSource source))
+            if (_botDebugInfoSources.TryGetValue(data.NetId, out var registration))
             {
-                NetworkBotDebugInfoSource? networkBotDebugInfoSource = source as NetworkBotDebugInfoSource;
+                NetworkBotDebugInfoSource? networkBotDebugInfoSource = registration.Source as NetworkBotDebugInfoSource;
                 if (networkBotDebugInfoSource == null)
                 {
-                    Singleton<LoggingUtil>.Instance.LogError("Cannot update IBotDebugInfoSource using network packet for bot with NetID=" + data.NetId);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot update IBotDebugInfoSource using network packet for bot with NetID=" + data.NetId);
                     return false;
                 }
 
@@ -85,20 +129,20 @@ namespace QuestingBots.Components
                 return false;
             }
 
-            source = new NetworkBotDebugInfoSource(data);
-            RegisterBot_Internal(source);
+            var source = new NetworkBotDebugInfoSource(data);
+            RegisterBot_Internal(source, data);
 
             return true;
         }
 
         public void UpdateClientBotCurrentInfo(IBotDebugCurrentInfo data)
         {
-            if (_botDebugInfoSources.TryGetValue(data.NetId, out IBotDebugInfoSource source))
+            if (_botDebugInfoSources.TryGetValue(data.NetId, out var registration))
             {
-                NetworkBotDebugInfoSource? networkBotDebugInfoSource = source as NetworkBotDebugInfoSource;
+                NetworkBotDebugInfoSource? networkBotDebugInfoSource = registration.Source as NetworkBotDebugInfoSource;
                 if (networkBotDebugInfoSource == null)
                 {
-                    Singleton<LoggingUtil>.Instance.LogError("Cannot update IBotDebugInfoSource using network packet for bot with NetID=" + data.NetId);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot update IBotDebugInfoSource using network packet for bot with NetID=" + data.NetId);
                     return;
                 }
 
@@ -108,12 +152,12 @@ namespace QuestingBots.Components
 
         public void UpdateClientBotQuestingInfo(IBotDebugQuestingInfo data)
         {
-            if (_botDebugInfoSources.TryGetValue(data.NetId, out IBotDebugInfoSource source))
+            if (_botDebugInfoSources.TryGetValue(data.NetId, out var registration))
             {
-                NetworkBotDebugInfoSource? networkBotDebugInfoSource = source as NetworkBotDebugInfoSource;
+                NetworkBotDebugInfoSource? networkBotDebugInfoSource = registration.Source as NetworkBotDebugInfoSource;
                 if (networkBotDebugInfoSource == null)
                 {
-                    Singleton<LoggingUtil>.Instance.LogError("Cannot update IBotDebugInfoSource using network packet for bot with NetID=" + data.NetId);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot update IBotDebugInfoSource using network packet for bot with NetID=" + data.NetId);
                     return;
                 }
 
@@ -123,11 +167,8 @@ namespace QuestingBots.Components
 
         protected void Awake()
         {
-            QuestingBotsPluginConfig.QuestOverlayFontSize.SettingChanged += (object sender, EventArgs e) => { updateGuiStyles(sender, e); };
-            QuestingBotsPluginConfig.BotFilter.SettingChanged += (object sender, EventArgs e) =>
-            {
-                ValidateBotFilter(QuestingBotsPluginConfig.BotFilter.Value);
-            };
+            QuestingBotsPluginConfig.QuestOverlayFontSize.SettingChanged += updateGuiStyles;
+            QuestingBotsPluginConfig.BotFilter.SettingChanged += updateBotFilter;
 
             // Reset to default since filter from previous raid won't matter in the next
             QuestingBotsPluginConfig.BotFilter.BoxedValue = "";
@@ -136,13 +177,31 @@ namespace QuestingBots.Components
             _gizmos.Add(new GameTimeGizmo());
         }
 
-        private void updateGuiStyles(object sender, EventArgs e) => _gizmos.ForEach(gizmo => gizmo.UpdateGUIStyle());
+        protected void OnDestroy()
+        {
+            QuestingBotsPluginConfig.QuestOverlayFontSize.SettingChanged -= updateGuiStyles;
+            QuestingBotsPluginConfig.BotFilter.SettingChanged -= updateBotFilter;
+            _gizmos.ForEach(gizmo => gizmo.Dispose());
+            _gizmos.Clear();
+            _botDebugInfoSources.Clear();
+        }
+
+        private static void updateBotFilter(object? sender, EventArgs e) => ValidateBotFilter(QuestingBotsPluginConfig.BotFilter.Value);
+
+        private void updateGuiStyles(object? sender, EventArgs e) => _gizmos.ForEach(gizmo => gizmo.UpdateGUIStyle());
 
         protected void Update()
         {
+            if (!Singleton<GameWorld>.Instantiated)
+            {
+                return;
+            }
+
+            removeUnneededGizmos();
+
             if (RaidHelpers.IsHostRaid())
             {
-                if (!Singleton<GameWorld>.Instance.GetComponent<BotQuestBuilder>().HaveQuestsBeenBuilt)
+                if (Singleton<GameWorld>.Instance.GetComponent<BotQuestBuilder>()?.HaveQuestsBeenBuilt != true)
                 {
                     return;
                 }
@@ -152,8 +211,6 @@ namespace QuestingBots.Components
                     loadAllPossibleJobAssignments();
                 }
             }
-
-            removeUnneededGizmos();
 
             foreach (AbstractDebugGizmo gizmo in _gizmos)
             {
@@ -176,17 +233,18 @@ namespace QuestingBots.Components
 
         private void removeUnneededGizmos()
         {
-            foreach (AbstractDebugGizmo gizmo in _gizmos.Where(gizmo => gizmo.ReadyToDispose()))
+            foreach (var (netId, registration) in _botDebugInfoSources)
             {
-                gizmo.Dispose();
+                if (registration.InfoGizmo.ReadyToDispose())
+                {
+                    RemoveBotDebugInfo(netId, registration);
+                }
             }
-
-            _gizmos.RemoveAll(gizmo => gizmo.ReadyToDispose());
         }
 
         private void loadAllPossibleJobAssignments()
         {
-            Singleton<LoggingUtil>.Instance.LogInfo("Loading all possible job assignments...");
+            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Loading all possible job assignments...");
 
             IEnumerable<JobAssignment> jobAssignments = BotJobAssignmentController.CreateAllPossibleJobAssignments();
 
@@ -216,7 +274,7 @@ namespace QuestingBots.Components
                 lastQuest = jobAssignment.QuestAssignment;
             }
 
-            Singleton<LoggingUtil>.Instance.LogInfo("Loading all possible job assignments...done (Created " + jobAssignmentGizmoCount + " markers).");
+            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Loading all possible job assignments...done (Created " + jobAssignmentGizmoCount + " markers).");
         }
 
         private void addGizmosForQuestStep(JobAssignment jobAssignment, Vector3 position)
@@ -253,7 +311,7 @@ namespace QuestingBots.Components
                     BotFilter.Add(botName);
                     continue;
                 }
-                //Singleton<LoggingUtil>.Instance.LogError("DebugData::ValidateBotFilter Unable to parse bot filters.");
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("DebugData::ValidateBotFilter Unable to parse bot filters.");
                 BotFilter.Clear();
             }
         }

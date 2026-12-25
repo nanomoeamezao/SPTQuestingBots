@@ -1,15 +1,31 @@
+# Questing Bots for SPT 5
+
+**Solo test build for SPT 5.0.0 and EFT 48982.** OpenAI Codex ported [DanW’s Questing Bots](https://github.com/dwesterwick/SPTQuestingBots/tree/9f2c7dd7a2d73a4eb7a2e74d4cc1a4bfaf147cef) to IL2CPP and tested it together with [Looting Bots](https://github.com/nanomoeamezao/SPT-LootingBots/tree/spt5-48982), SAIN 4.5.1, BigBrain 2.0.0 and Waypoints 1.9.0. Fika and standalone play remain unverified.
+
+## Build and install
+
+Use PowerShell 7 and the .NET 10 SDK. Start SPT once to generate the interop assemblies and install BigBrain and Waypoints. Close the game and server before installing the mod.
+
+```powershell
+pwsh -NoProfile -File ./build.ps1 -GameDir 'path\to\SPT'
+```
+
+Set `-GameDir` to your SPT root. Use `-BigBrainPath` if the BigBrain DLL is elsewhere. Back up your settings and copy both `BepInEx` and `SPT_Runtime` from `stage/` into the SPT root. The build excludes FikaSync.
+
+## Upstream mod guide
+
 You're no longer the only PMC running around placing markers and collecting quest items. The bots have transcended and are coming for you...
 
 **---------- Mod Compatibility ----------**
 
 **REQUIRES:**
-* [BigBrain](https://sp-mod.com/mod/902/bigbrain) (1.5.0 or later)
+* [BigBrain](https://sp-mod.com/mod/902/bigbrain) (2.0.0)
 * [Waypoints](https://sp-mod.com/mod/827/waypoints-expanded-navmesh) (1.9.0 or later)
 * If [Fika](https://sp-mod.com/mod/2326/project-fika) is used, a FikaSync plugin is also required. The Questing Bots and FikaSync plugin for it only need to be installed on the host machine. 
 
 **Highly Recommended:**
-* [SAIN](https://sp-mod.com/mod/791/sain-solarints-ai-modifications-full-ai-combat-system-replacement) (4.5.0 or later recommended)
-* [Looting Bots](https://sp-mod.com/mod/812/looting-bots) (1.8.0 or later recommended)
+* [SAIN](https://sp-mod.com/mod/791/sain-solarints-ai-modifications-full-ai-combat-system-replacement) (4.5.1 for SPT 5)
+* [Looting Bots](https://github.com/nanomoeamezao/SPT-LootingBots/tree/spt5-48982) (2.0.0 for SPT 5)
 
 **Partially compatible with:**
 * [Vagabond](https://sp-mod.com/mod/2642/vagabond) and similar mods that significantly reduce spawn points (You MUST use another mod like [Acid's Bot Placement System](https://sp-mod.com/mod/2097/abps-acids-bot-placement-system) to manage bot spawning when using this mod. Otherwise, bots will spawn right in front of you.) 

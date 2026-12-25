@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -6,7 +6,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Audio.SpatialSystem;
 using EFT;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using QuestingBots.Helpers;
 using Comfort.Common;
 using QuestingBots.Utils;
@@ -21,7 +21,7 @@ namespace QuestingBots.Patches
                 nameof(SpatialAudioSystem.ProcessSourceOcclusion),
                 BindingFlags.Public | BindingFlags.Instance,
                 null,
-                new Type[] { typeof(IPlayer), typeof(BetterSource), typeof(bool) },
+                new Type[] { typeof(IPlayer), typeof(BetterSource), typeof(bool), typeof(EOcclusionTest) },
                 null);
         }
 
@@ -30,7 +30,7 @@ namespace QuestingBots.Patches
         {
             if (source == null)
             {
-                //Singleton<LoggingUtil>.Instance.LogWarning("Skipping ProcessSourceOcclusion with null sound for " + player.GetText() + "...");
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Skipping ProcessSourceOcclusion with null sound for " + player.GetText() + "...");
                 return false;
             }
 

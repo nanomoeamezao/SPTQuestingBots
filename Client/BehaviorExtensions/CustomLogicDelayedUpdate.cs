@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using DrakiaXYZ.BigBrain.Brains;
 using EFT;
 using EFT.Interactive;
@@ -31,7 +31,7 @@ namespace QuestingBots.BehaviorExtensions
                 if (_objectiveManager == null)
                 {
                     string errorMessage = this.GetType().Name + ": Could not get BotObjectiveManager for " + BotOwner.GetText();
-                    //Singleton<LoggingUtil>.Instance.LogError(errorMessage);
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(errorMessage);
                     throw new InvalidOperationException(errorMessage);
                 }
 
@@ -108,9 +108,11 @@ namespace QuestingBots.BehaviorExtensions
             baseAction = _baseAction;
         }
 
-        public void UpdateBaseAction(CoreActionResultParams data)
+        private CoreActionResultParams? actionParams;
+
+        public void UpdateBaseAction()
         {
-            baseAction?.UpdateNodeByMain(data);
+            baseAction?.UpdateNodeByMain(actionParams ??= new CoreActionResultParams());
         }
 
         public void CheckMinElapsedActionTime()
@@ -198,13 +200,13 @@ namespace QuestingBots.BehaviorExtensions
             }
 
             // Disable sprinting if the bot is very close to its current destination point to prevent it from sliding into staircase corners, etc.
-            if (IsNearPathCorner(Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.SprintingLimitations.SharpPathCorners))
+            if (IsNearPathCorner(QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.SprintingLimitations.SharpPathCorners))
             {
                 return false;
             }
 
             // Prevent bots from sliding into doors
-            if (IsNearAndMovingTowardClosedDoor(Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.SprintingLimitations.ApproachingClosedDoors))
+            if (IsNearAndMovingTowardClosedDoor(QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.SprintingLimitations.ApproachingClosedDoors))
             {
                 return false;
             }
@@ -247,7 +249,7 @@ namespace QuestingBots.BehaviorExtensions
             float cornerAngle = Vector3.Angle(currentSegment, nextSegment);
             if (cornerAngle >= maxDistanceMinAngle.Angle)
             {
-                //Singleton<LoggingUtil>.Instance.LogInfo("Angle of corner for " + BotOwner.GetText() + ": " + cornerAngle);
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Angle of corner for " + BotOwner.GetText() + ": " + cornerAngle);
                 return true;
             }
 
@@ -271,11 +273,11 @@ namespace QuestingBots.BehaviorExtensions
                 float doorAngle = Vector3.Angle(botMovingDirection, doorDirection);
                 if (doorAngle < maxDistanceMaxAngle.Angle)
                 {
-                    //Singleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " is approaching a closed door");
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " is approaching a closed door");
                     return true;
                 }
 
-                //Singleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " is heading at an angle of " + doorAngle + " to a closed door");
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " is heading at an angle of " + doorAngle + " to a closed door");
             }
 
             return false;

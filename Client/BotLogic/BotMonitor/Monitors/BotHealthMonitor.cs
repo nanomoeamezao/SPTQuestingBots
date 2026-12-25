@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using EFT.HealthSystem;
 using QuestingBots.BotLogic.HiveMind;
@@ -51,14 +51,14 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
 
         private void checkIfBotShouldSeparateFromGroup()
         {
-            if (NeedsToHealTime > Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.MaxNotAbleBodiedTime)
+            if (NeedsToHealTime > QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.MaxNotAbleBodiedTime)
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Waited " + NeedsToHealTime + "s for " + BotOwner.GetText() + " to heal");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Waited " + NeedsToHealTime + "s for " + BotOwner.GetText() + " to heal");
                 BotHiveMindMonitor.SeparateBotFromGroup(BotOwner);
                 return;
             }
 
-            if (NotAbleBodiedTime > Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.MaxNotAbleBodiedTime)
+            if (NotAbleBodiedTime > QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.MaxNotAbleBodiedTime)
             {
                 List<string> reasons = new List<string>();
                 if (NeedsToHeal)
@@ -78,7 +78,7 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
                     reasons.Add("overweight");
                 }
 
-                Singleton<LoggingUtil>.Instance.LogWarning("Waited " + NotAbleBodiedTime + "s for " + BotOwner.GetText() + " to be able-bodied due to: " + string.Join(", ", reasons));
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Waited " + NotAbleBodiedTime + "s for " + BotOwner.GetText() + " to be able-bodied due to: " + string.Join(", ", reasons));
                 BotHiveMindMonitor.SeparateBotFromGroup(BotOwner);
                 return;
             }
@@ -102,7 +102,7 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
             {
                 if (IsAbleBodied)
                 {
-                    //Singleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " is not able-bodied");
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " is not able-bodied");
                 }
 
                 notAbleBodiedTimer.Start();
@@ -111,7 +111,7 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
 
             if (!IsAbleBodied)
             {
-                //Singleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " is now able-bodied");
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " is now able-bodied");
             }
 
             notAbleBodiedTimer.Reset();
@@ -125,7 +125,7 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
             {
                 if (!NeedsToHeal)
                 {
-                    //Singleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " needs to heal");
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " needs to heal");
                 }
 
                 mustHealTimer.Start();
@@ -134,7 +134,7 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
 
             if (NeedsToHeal)
             {
-                //Singleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " has finished healing");
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " has finished healing");
             }
 
             mustHealTimer.Reset();
@@ -144,28 +144,28 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
         private bool needsToEatOrDrink()
         {
             // Check if the bot needs to drink something
-            if (100f * BotOwner.HealthController.Hydration.Current / BotOwner.HealthController.Hydration.Maximum < Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MinHydration)
+            if (100f * BotOwner.HealthController.Hydration.Current / BotOwner.HealthController.Hydration.Maximum < QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MinHydration)
             {
                 if (!NeedsToEatOrDrink)
                 {
-                    //Singleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " needs to drink");
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " needs to drink");
                 }
                 return true;
             }
 
             // Check if the bot needs to eat something
-            if (100f * BotOwner.HealthController.Energy.Current / BotOwner.HealthController.Energy.Maximum < Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MinEnergy)
+            if (100f * BotOwner.HealthController.Energy.Current / BotOwner.HealthController.Energy.Maximum < QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MinEnergy)
             {
                 if (!NeedsToEatOrDrink)
                 {
-                    //Singleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " needs to eat");
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " needs to eat");
                 }
                 return true;
             }
 
             if (NeedsToEatOrDrink)
             {
-                //Singleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " no longer needs to eat or drink");
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " no longer needs to eat or drink");
             }
             return false;
         }
@@ -182,23 +182,23 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
             // Check if any of the bot's body parts need to be healed
             if
             (
-                (100f * healthHead.Current / healthHead.Maximum < Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MinHealthHead)
-                || (100f * healthChest.Current / healthChest.Maximum < Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MinHealthChest)
-                || (100f * healthStomach.Current / healthStomach.Maximum < Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MinHealthStomach)
-                || (100f * healthLeftLeg.Current / healthLeftLeg.Maximum < Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MinHealthLegs)
-                || (100f * healthRightLeg.Current / healthRightLeg.Maximum < Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MinHealthLegs)
+                (100f * healthHead.Current / healthHead.Maximum < QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MinHealthHead)
+                || (100f * healthChest.Current / healthChest.Maximum < QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MinHealthChest)
+                || (100f * healthStomach.Current / healthStomach.Maximum < QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MinHealthStomach)
+                || (100f * healthLeftLeg.Current / healthLeftLeg.Maximum < QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MinHealthLegs)
+                || (100f * healthRightLeg.Current / healthRightLeg.Maximum < QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MinHealthLegs)
             )
             {
                 if (!HasLowHealth)
                 {
-                    //Singleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " has one or more body parts with health too low for questing");
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " has one or more body parts with health too low for questing");
                 }
                 return true;
             }
 
             if (HasLowHealth)
             {
-                //Singleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " now has enough health for questing");
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " now has enough health for questing");
             }
             return false;
         }
@@ -206,18 +206,18 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
         private bool isOverweight()
         {
             // Check if the bot is too overweight
-            if (100f * BotOwner.GetPlayer.Physical.Overweight > Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxOverweightPercentage)
+            if (100f * BotOwner.GetPlayer.Physical.Overweight > QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxOverweightPercentage)
             {
                 if (!IsOverweight)
                 {
-                    //Singleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " is overweight");
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " is overweight");
                 }
                 return true;
             }
 
             if (IsOverweight)
             {
-                //Singleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " is no longer overweight");
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " is no longer overweight");
             }
             return false;
         }

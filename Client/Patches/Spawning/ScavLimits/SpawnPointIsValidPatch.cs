@@ -1,5 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
+using System;
+using Il2CppSystem.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text;
@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using Comfort.Common;
 using EFT;
 using EFT.Game.Spawning;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using QuestingBots.Helpers;
 using UnityEngine;
 
@@ -41,7 +41,12 @@ namespace QuestingBots.Patches.Spawning.ScavLimits
             float maxDistanceBetweenSpawnPoints = Singleton<GameWorld>.Instance.gameObject.GetComponent<Components.LocationData>().MaxDistanceBetweenSpawnPoints;
             float exclusionRadius = maxDistanceBetweenSpawnPoints * QuestingBotsPluginConfig.ScavSpawningExclusionRadiusMapFraction.Value;
 
-            float minDistanceFromPlayers = players.HumanAndSimulatedPlayers().Min(p => Vector3.Distance(spawnPoint.Position, p.Position));
+            float minDistanceFromPlayers = float.PositiveInfinity;
+            foreach (var player in players.Cast<Il2CppSystem.Collections.Generic.IEnumerable<IPlayer>>())
+            {
+                if (player != null && player.ShouldPlayerBeTreatedAsHuman())
+                    minDistanceFromPlayers = Math.Min(minDistanceFromPlayers, Vector3.Distance(spawnPoint.Position, player.Position));
+            }
 
             // In SPT 3.10, distanceSqr is 3m, so this should never happen. However, we should check to be safe.
             if (minDistanceFromPlayers * minDistanceFromPlayers < distanceSqr)

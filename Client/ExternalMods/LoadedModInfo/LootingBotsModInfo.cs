@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.ExternalMods.Functions.Loot;
 using QuestingBots.ExternalMods.Interop;
@@ -23,7 +23,7 @@ namespace QuestingBots.ExternalMods.LoadedModInfo
             }
             else
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Looting Bots Interop not detected. Cannot instruct bots to loot.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Looting Bots API is incompatible. Using EFT looting. Install the matching Looting Bots 2.0.0 SPT 5 build to use Looting Bots integration.");
             }
 
             return CanUseInterop;

@@ -1,4 +1,4 @@
-﻿using EFT;
+using EFT;
 using QuestingBots.BehaviorExtensions;
 using QuestingBots.BotLogic.BotMonitor.Monitors;
 using System;
@@ -61,7 +61,7 @@ namespace QuestingBots.BotLogic.Investigate
             float pauseRequestTime = getPauseRequestTime();
             if (pauseRequestTime > 0)
             {
-                //Singleton<LoggingUtil>.Instance.LogInfo("Pausing layer for " + pauseRequestTime + "s...");
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Pausing layer for " + pauseRequestTime + "s...");
                 return pauseLayer(pauseRequestTime);
             }
 

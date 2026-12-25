@@ -1,4 +1,7 @@
-﻿using EFT;
+using System.Collections.Concurrent;
+using System.Threading;
+using System.Threading.Tasks;
+using EFT;
 using QuestingBots.Models;
 using System;
 using System.Collections.Generic;
@@ -11,6 +14,67 @@ namespace QuestingBots.Components.Spawning
 {
     public class BotGenerationManager : MonoBehaviour
     {
+        public BotGenerationManager(IntPtr pointer) : base(pointer) { }
+
+        private readonly RaidTaskQueue raidTasks = new();
+        internal bool SchedulerInitialized { get; private set; }
+        internal string? SchedulerStartupError { get; private set; }
+
+        internal void InitializeScheduler(Func<Task> work)
+        {
+            _ = raidTasks.Run(work);
+            SchedulerInitialized = true;
+            SchedulerStartupError = null;
+        }
+
+        internal void FailSchedulerStartup(Exception exception)
+        {
+            SchedulerInitialized = false;
+            SchedulerStartupError = exception.Message;
+        }
+
+
+        protected void Update() => raidTasks.Update();
+
+        private sealed class RaidTaskQueue : SynchronizationContext
+        {
+            private readonly ConcurrentQueue<(SendOrPostCallback Callback, object? State)> continuations = new();
+
+            public override void Post(SendOrPostCallback callback, object? state) => continuations.Enqueue((callback, state));
+
+            internal Task Run(Func<Task> work)
+            {
+                var oldContext = Current;
+                SetSynchronizationContext(this);
+                try
+                {
+                    return work();
+                }
+                finally
+                {
+                    SetSynchronizationContext(oldContext);
+                }
+            }
+
+            internal void Update()
+            {
+                var oldContext = Current;
+                SetSynchronizationContext(this);
+                try
+                {
+                    int pending = continuations.Count;
+                    while (pending-- > 0 && continuations.TryDequeue(out var continuation))
+                    {
+                        continuation.Callback(continuation.State);
+                    }
+                }
+                finally
+                {
+                    SetSynchronizationContext(oldContext);
+                }
+            }
+        }
+
         private List<BotGenerator> activeBotGenerators = new List<BotGenerator>();
         private Dictionary<string, Models.BotSpawnInfo> botSpawnInfoCache = new Dictionary<string, Models.BotSpawnInfo>();
 

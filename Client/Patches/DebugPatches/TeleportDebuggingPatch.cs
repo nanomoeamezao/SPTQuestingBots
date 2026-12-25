@@ -1,8 +1,8 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.Helpers;
 using QuestingBots.Utils;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -28,10 +28,10 @@ namespace QuestingBots.Patches.DebugPatches
             }
 
             float distance = Vector3.Distance(____owner.Position, rPosition);
-            Singleton<LoggingUtil>.Instance.LogWarning(____owner.GetText() + " will teleport " + distance + "m");
+            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning(____owner.GetText() + " will teleport " + distance + "m");
 
             //StackTrace stackTrace = new StackTrace();
-            //Singleton<LoggingUtil>.Instance.LogDebug(stackTrace.ToString());
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug(stackTrace.ToString());
         }
     }
 }

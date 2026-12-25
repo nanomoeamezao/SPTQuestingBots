@@ -1,4 +1,4 @@
-﻿using BepInEx.Bootstrap;
+using BepInEx.Bootstrap;
 using Comfort.Common;
 using EFT;
 using EFT.Interactive;
@@ -41,7 +41,7 @@ namespace QuestingBots.ExternalMods.Interop
             if (!_SAINLoadedChecked)
             {
                 _SAINLoadedChecked = true;
-                _IsSAINLoaded = Chainloader.PluginInfos.ContainsKey("me.sol.sain");
+                _IsSAINLoaded = BepInEx.Unity.IL2CPP.IL2CPPChainloader.Instance.Plugins.ContainsKey("me.sol.sain");
             }
 
             return _IsSAINLoaded;
@@ -64,8 +64,8 @@ namespace QuestingBots.ExternalMods.Interop
                 // Only try to get the methods if we have the type
                 if (_SAINExternalType != null)
                 {
-                    _ExtractBotMethod = AccessTools.Method(_SAINExternalType, "ExtractBot");
-                    _SetExfilForBotMethod = AccessTools.Method(_SAINExternalType, "TrySetExfilForBot");
+                    _ExtractBotMethod = AccessTools.Method(_SAINExternalType, "ExtractBot", [typeof(BotOwner)]);
+                    _SetExfilForBotMethod = AccessTools.Method(_SAINExternalType, "TrySetExfilForBot", [typeof(BotOwner)]);
                     _IsPathTowardEnemyMethod = AccessTools.Method(_SAINExternalType, "IsPathTowardEnemy");
                     _TimeSinceSenseEnemyMethod = AccessTools.Method(_SAINExternalType, "TimeSinceSenseEnemy");
                     _CanBotQuestMethod = AccessTools.Method(_SAINExternalType, "CanBotQuest");
@@ -79,6 +79,13 @@ namespace QuestingBots.ExternalMods.Interop
 
             // If we found the External class, at least some of the methods are (probably) available
             return (_SAINExternalType != null);
+        }
+
+        public static bool CanExtract()
+        {
+            return Init()
+                && _ExtractBotMethod is { IsPublic: true, IsStatic: true, ReturnType: var extractReturn } && extractReturn == typeof(bool)
+                && _SetExfilForBotMethod is { IsPublic: true, IsStatic: true, ReturnType: var exfilReturn } && exfilReturn == typeof(bool);
         }
 
         /// <summary>
@@ -151,7 +158,7 @@ namespace QuestingBots.ExternalMods.Interop
             if (!Init()) return false;
             if (_ExtractBotMethod == null) return false;
 
-            return (bool)_ExtractBotMethod.Invoke(null, new object[] { botOwner });
+            return _ExtractBotMethod.Invoke(null, [botOwner]) is true;
         }
 
         /**
@@ -162,7 +169,7 @@ namespace QuestingBots.ExternalMods.Interop
             if (!Init()) return false;
             if (_SetExfilForBotMethod == null) return false;
 
-            return (bool)_SetExfilForBotMethod.Invoke(null, new object[] { botOwner });
+            return _SetExfilForBotMethod.Invoke(null, [botOwner]) is true;
         }
 
         /// <summary>

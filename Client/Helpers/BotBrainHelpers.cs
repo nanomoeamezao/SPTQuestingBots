@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using DrakiaXYZ.BigBrain.Brains;
 using EFT;
 using QuestingBots.BotLogic;
@@ -35,28 +35,28 @@ namespace QuestingBots.Helpers
             IEnumerable<BotBrainType> allNonSniperBrains = GetAllNonSniperBrains();
             IEnumerable<BotBrainType> allBrains = allNonSniperBrains.AddAllSniperBrains();
 
-            //Singleton<LoggingUtil>.Instance.LogDebug("Loading QuestingBots...changing bot brains for sleeping: " + string.Join(", ", allBrains));
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Loading QuestingBots...changing bot brains for sleeping: " + string.Join(", ", allBrains));
             BrainManager.AddCustomLayer(typeof(BotLogic.Sleep.SleepingLayer), allBrains.ToStringList(), brainLayerPriorities.Sleeping);
 
-            if (!Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.Enabled)
+            if (!QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.Enabled)
             {
                 return;
             }
 
-            //Singleton<LoggingUtil>.Instance.LogDebug("Loading QuestingBots...changing bot brains for questing: " + string.Join(", ", allNonSniperBrains));
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Loading QuestingBots...changing bot brains for questing: " + string.Join(", ", allNonSniperBrains));
             BrainManager.AddCustomLayer(typeof(BotLogic.Objective.BotObjectiveLayer), allNonSniperBrains.ToStringList(), brainLayerPriorities.Questing);
 
-            //Singleton<LoggingUtil>.Instance.LogDebug("Loading QuestingBots...changing bot brains for following: " + string.Join(", ", allNonSniperBrains));
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Loading QuestingBots...changing bot brains for following: " + string.Join(", ", allNonSniperBrains));
             BrainManager.AddCustomLayer(typeof(BotLogic.Follow.BotFollowerLayer), allNonSniperBrains.ToStringList(), brainLayerPriorities.Following);
             BrainManager.AddCustomLayer(typeof(BotLogic.Follow.BotFollowerRegroupLayer), allNonSniperBrains.ToStringList(), brainLayerPriorities.Regrouping);
 
-            //Singleton<LoggingUtil>.Instance.LogDebug("Loading QuestingBots...changing bot brains for recovering: " + string.Join(", ", allNonSniperBrains));
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Loading QuestingBots...changing bot brains for recovering: " + string.Join(", ", allNonSniperBrains));
             BrainManager.AddCustomLayer(typeof(BotLogic.Recovery.BotRecoveryLayer), allNonSniperBrains.ToStringList(), brainLayerPriorities.Recovering);
 
-            //Singleton<LoggingUtil>.Instance.LogDebug("Loading QuestingBots...changing bot brains for investigating: " + string.Join(", ", allNonSniperBrains));
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Loading QuestingBots...changing bot brains for investigating: " + string.Join(", ", allNonSniperBrains));
             BrainManager.AddCustomLayer(typeof(BotLogic.Investigate.BotInvestigationLayer), allNonSniperBrains.ToStringList(), brainLayerPriorities.Investigating);
 
-            Singleton<LoggingUtil>.Instance.LogDebug("Questing Bots brain layers added");
+            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Questing Bots brain layers added");
         }
 
         public static bool IsUsingQuestingBotsBrainLayer(this BotOwner bot)
@@ -72,19 +72,19 @@ namespace QuestingBots.Helpers
 
         public static bool AllowsQuesting(this EBotType botType)
         {
-            if ((botType == EBotType.PMC) && Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.AllowedBotTypesForQuesting.PMC)
+            if ((botType == EBotType.PMC) && QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.AllowedBotTypesForQuesting.PMC)
             {
                 return true;
             }
-            if ((botType == EBotType.Boss) && Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.AllowedBotTypesForQuesting.Boss)
+            if ((botType == EBotType.Boss) && QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.AllowedBotTypesForQuesting.Boss)
             {
                 return true;
             }
-            if ((botType == EBotType.Scav) && Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.AllowedBotTypesForQuesting.Scav)
+            if ((botType == EBotType.Scav) && QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.AllowedBotTypesForQuesting.Scav)
             {
                 return true;
             }
-            if ((botType == EBotType.PScav) && Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.AllowedBotTypesForQuesting.PScav)
+            if ((botType == EBotType.PScav) && QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.AllowedBotTypesForQuesting.PScav)
             {
                 return true;
             }
@@ -424,7 +424,7 @@ namespace QuestingBots.Helpers
             return Singleton<GameWorld>.Instance.AllAlivePlayersList.HumanAndSimulatedPlayers();
         }
 
-        public static IEnumerable<Player> HumanAndSimulatedPlayers(this IEnumerable<Player> players) => players.HumanAndSimulatedPlayers();
+        public static IEnumerable<Player> HumanAndSimulatedPlayers(this IEnumerable<Player> players) => players.Where(player => player.ShouldPlayerBeTreatedAsHuman());
         
         public static IEnumerable<IPlayer> HumanAndSimulatedPlayers(this IEnumerable<IPlayer> players)
         {
@@ -463,6 +463,17 @@ namespace QuestingBots.Helpers
         }
 
         public static bool IsAlive(this BotOwner bot) => (bot.BotState == EBotState.Active) && !bot.IsDead;
+
+        public static void ResumePatrolIfReady(this BotOwner bot)
+        {
+            var patrol = bot.PatrollingData;
+            if (bot.IsAlive() && patrol is { IsActivated: true, Status: PatrolStatus.pause }
+                && patrol.PointControl?.Way != null && patrol.PointControl.PatrolPoint != null
+                && patrol.PatrolMove != null && patrol.PatrolLook != null)
+            {
+                patrol.Unpause();
+            }
+        }
 
         public static string GetActiveLayerName(this BotOwner bot) => bot.Brain.ActiveLayerName();
         public static string GetActiveLogicName(this BotOwner bot) => bot.Brain.GetActiveNodeReason();

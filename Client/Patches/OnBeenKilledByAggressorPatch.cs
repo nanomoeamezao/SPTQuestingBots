@@ -1,10 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using Comfort.Common;
 using EFT;
 using QuestingBots.Helpers;
@@ -20,9 +20,9 @@ namespace QuestingBots.Patches
         }
 
         [PatchPostfix]
-        protected static void PatchPostfix(Player __instance, Player aggressor)
+        protected static void PatchPostfix(Player __instance, IPlayer aggressor)
         {
-            if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
+            if (aggressor != null && QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
             {
                 string message = __instance.GetText();
                 message += " (" + (__instance.Side == EPlayerSide.Savage ? "Scav" : "PMC") + ")";
@@ -39,7 +39,7 @@ namespace QuestingBots.Patches
                     message += ". Initial PMC's remaining: " + (aliveInitialPMCs.Length - (aliveInitialPMCs.Any(p => p.Id == __instance.Id) ? 1 : 0));
                 }
 
-                Singleton<LoggingUtil>.Instance.LogInfo(message);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(message);
             }
 
             // Make sure the bot doesn't have any active quests if it's dead

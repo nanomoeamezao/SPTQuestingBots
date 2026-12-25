@@ -1,68 +1,40 @@
-﻿using Comfort.Common;
 using EFT;
-using HarmonyLib;
 using QuestingBots.Helpers;
-using QuestingBots.Utils;
-using SPT.Reflection.Patching;
-using System;
-using System.Collections.Generic;
+using SPTushonka.Reflection.Patching;
 using System.Reflection;
-using System.Reflection.Emit;
-using System.Text;
+using UnityEngine;
 
 namespace QuestingBots.Patches.LocalAvoidance
 {
     public class OverrideLocalAvoidancePowerLimitPatch : ModulePatch
     {
-        public static float MaxDistToOfBypassOverride => Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotPathing.EFTLocalAvoidance.RepulsionPowerLimit;
+        protected override MethodBase GetTargetMethod() => typeof(BotLocalAvoidance).GetMethod(nameof(BotLocalAvoidance.AddPower))!;
 
-        protected override MethodBase GetTargetMethod()
+        [PatchPrefix]
+        protected static void PatchPrefix(BotLocalAvoidance __instance, ref Vector3 __0, out bool __state)
         {
-            return typeof(BotLocalAvoidance).GetMethod(nameof(BotLocalAvoidance.AddPower), BindingFlags.Public | BindingFlags.Instance);
+            var bot = __instance._owner;
+            var settings = OverrideLocalAvoidanceDistancesPatch.Settings;
+            __state = settings.AllowForQuestingBots && bot != null && bot.Brain != null && bot.BotsGroup != null &&
+                bot.IsAllowedToQuest() && bot.IsUsingQuestingBotsBrainLayer();
+            if (!__state)
+                return;
+
+            bot!.GetNearestGroupMember(out float distance);
+            var radius = settings.AvoidanceRadius;
+            if (distance > radius.Min)
+                __0 *= Mathf.InverseLerp((float)radius.Max, (float)radius.Min, distance);
         }
 
-        [PatchTranspiler]
-        protected static IEnumerable<CodeInstruction> PatchTranspiler(IEnumerable<CodeInstruction> originalInstructions)
+        [PatchPostfix]
+        protected static void PatchPostfix(BotLocalAvoidance __instance, bool __state)
         {
-            MethodInfo MaxDistToOfBypassMethod = AccessTools.Method(typeof(OverrideLocalAvoidancePowerLimitPatch), nameof(GetMaxDistToOfBypass));
+            if (!__state)
+                return;
 
-            foreach (CodeInstruction originalInstruction in originalInstructions)
-            {
-                if ((originalInstruction.opcode == OpCodes.Ldc_R4) && ((float)originalInstruction.operand == BotLocalAvoidance.MaxDistToOfBypass))
-                {
-                    yield return new CodeInstruction(OpCodes.Ldarg_0);
-                    yield return new CodeInstruction(OpCodes.Call, MaxDistToOfBypassMethod);
-
-                    continue;
-                }
-
-                yield return originalInstruction;
-            }
-        }
-
-        private static float GetMaxDistToOfBypass(BotLocalAvoidance __instance)
-        {
-            return ShouldUseOverrides(__instance._owner) ? MaxDistToOfBypassOverride : BotLocalAvoidance.MaxDistToOfBypass;
-        }
-
-        private static bool ShouldUseOverrides(BotOwner bot)
-        {
-            if (!Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotPathing.EFTLocalAvoidance.AllowForQuestingBots)
-            {
-                return false;
-            }
-
-            if (!bot.IsAllowedToQuest())
-            {
-                return false;
-            }
-
-            if (!bot.IsUsingQuestingBotsBrainLayer())
-            {
-                return false;
-            }
-
-            return true;
+            var limit = OverrideLocalAvoidanceDistancesPatch.Settings.RepulsionPowerLimit;
+            __instance._notLinkedOffset = Vector3.ClampMagnitude(__instance.NotLinkedOffset, limit);
+            __instance._totalOffset = Vector3.ClampMagnitude(__instance.TotalOffset, limit);
         }
     }
 }

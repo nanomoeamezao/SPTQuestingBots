@@ -1,8 +1,9 @@
-﻿using Comfort.Common;
+using QuestingBots.BehaviorExtensions;
+using Comfort.Common;
 using EFT.NextObservedPlayer.Operations;
 using QuestingBots.ExternalMods;
 using QuestingBots.Utils;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -30,7 +31,7 @@ namespace QuestingBots.Patches.Spawning
         {
             if (!GameStartPatch.IsDelayingGameStart)
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("The game start is not being delayed");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("The game start is not being delayed");
                 return;
             }
 
@@ -38,7 +39,10 @@ namespace QuestingBots.Patches.Spawning
 
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
             {
-                GameStartPatch.WriteSpawnMessages(__instance);
+                if (__instance is EFT.LocalGame localGame)
+                {
+                    GameStartPatch.WriteSpawnMessages(localGame);
+                }
             }
         }
 
@@ -46,14 +50,14 @@ namespace QuestingBots.Patches.Spawning
         {
             if (!(gameObj is MonoBehaviour game))
             {
-                Singleton<LoggingUtil>.Instance.LogWarning($"The game start is not being delayed. Unexpected Type for HeadlessGame: {gameObj.GetType().FullName}");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning($"The game start is not being delayed. Unexpected Type for HeadlessGame: {gameObj.GetType().FullName}");
                 return;
             }
 
             await originalTask;
 
             SafeTaskCompleteSource source = new SafeTaskCompleteSource();
-            game.StartCoroutine(GameStartPatch.WaitForBotGenerators(source.Complete));
+            game.StartManagedCoroutine(GameStartPatch.WaitForBotGenerators(source.Complete));
             await source.Task;
         }
     }

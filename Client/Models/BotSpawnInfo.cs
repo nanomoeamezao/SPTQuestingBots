@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -93,7 +93,7 @@ namespace QuestingBots.Models
 
         public IEnumerator WaitForFollowersAndSetBoss(BotOwner bot)
         {
-            Singleton<LoggingUtil>.Instance.LogDebug("Waiting for all bots in group to activate before making " + bot.GetText() + " the boss...");
+            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Waiting for all bots in group to activate before making " + bot.GetText() + " the boss...");
 
             while (!HaveAllBotsSpawned)
             {
@@ -105,7 +105,7 @@ namespace QuestingBots.Models
                 yield return new WaitForSeconds(0.01f);
             }
 
-            Singleton<LoggingUtil>.Instance.LogDebug("Waiting for all bots in group to activate before making " + bot.GetText() + " the boss...done.");
+            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Waiting for all bots in group to activate before making " + bot.GetText() + " the boss...done.");
 
             bot.Boss.SetBoss(GeneratedBotCount - 1);
         }
@@ -129,13 +129,13 @@ namespace QuestingBots.Models
 
             if (!bots.Contains(botToSeparate))
             {
-                Singleton<LoggingUtil>.Instance.LogError("Cannot separate " + botToSeparate.GetText() + " from group that does not contain it");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot separate " + botToSeparate.GetText() + " from group that does not contain it");
                 return;
             }
 
             if (!Data.Profiles.Any(p => p == botToSeparate.Profile))
             {
-                Singleton<LoggingUtil>.Instance.LogError("Cannot separate " + botToSeparate.GetText() + " from group that does not contain its profile");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot separate " + botToSeparate.GetText() + " from group that does not contain its profile");
                 return;
             }
 
@@ -152,7 +152,7 @@ namespace QuestingBots.Models
 
             if (botToSeparate.Boss.IamBoss && (bots.Count > 1))
             {
-                SetNewBoss(bots.RandomElement());
+                SetNewBoss(bots[System.Random.Shared.Next(bots.Count)]);
             }
 
             // TODO: Should we split the BotsGroup too?

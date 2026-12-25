@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -46,7 +46,7 @@ namespace QuestingBots.BotLogic.Follow
             CanSprint = IsAllowedToSprint();
 
             // Force the bot to regroup for a certain amount of time after starting this action
-            bool mustRegroup = ActionElpasedTime < Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.MinRegroupTime;
+            bool mustRegroup = ActionElpasedTime < QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.MinRegroupTime;
 
             // determine the location of the nearest follower and the target distance to it
             Vector3? locationOfNearestGroupMember = BotHiveMindMonitor.GetLocationOfNearestGroupMember(BotOwner);
@@ -55,17 +55,17 @@ namespace QuestingBots.BotLogic.Follow
                 return;
             }
 
-            float targetDistance = (float)Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.TargetRangeQuesting.Min;
+            float targetDistance = (float)QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.TargetRangeQuesting.Min;
             
             // Check if the bot should find its nearest follower
             if (mustRegroup || Vector3.Distance(BotOwner.Position, locationOfNearestGroupMember.Value) > targetDistance + 2)
             {
-                float allowedVariation = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.TargetPositionVariationAllowed;
+                float allowedVariation = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.TargetPositionVariationAllowed;
                 RecalculatePath(locationOfNearestGroupMember, allowedVariation, targetDistance, false, out Models.Pathing.BotPathUpdateNeededReason updateReason);
             }
             else
             {
-                ObjectiveManager.PauseRequest = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.RegroupPauseTime;
+                ObjectiveManager.PauseRequest = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.RegroupPauseTime;
                 restartStuckTimer();
             }
 
@@ -77,7 +77,7 @@ namespace QuestingBots.BotLogic.Follow
                     IReadOnlyCollection<BotOwner> followers = HiveMind.BotHiveMindMonitor.GetGroupFollowers(BotOwner);
                     string followersText = string.Join(", ", followers.Select(f => f.GetText()));
 
-                    Singleton<LoggingUtil>.Instance.LogWarning("Boss " + BotOwner.GetText() + " has been waiting for his followers (" + followersText + ") for a long time...");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Boss " + BotOwner.GetText() + " has been waiting for his followers (" + followersText + ") for a long time...");
                 }
                 wasStuck = true;
 

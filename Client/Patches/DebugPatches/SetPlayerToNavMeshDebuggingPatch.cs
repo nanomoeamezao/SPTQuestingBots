@@ -1,8 +1,8 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.Helpers;
 using QuestingBots.Utils;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -33,7 +33,7 @@ namespace QuestingBots.Patches.DebugPatches
             }
 
             float distance = Vector3.Distance(____owner.Position, castPoint);
-            Singleton<LoggingUtil>.Instance.LogWarning("SetPlayerToNavMesh for " + ____owner.GetText() + " returned " + __result.ToString());
+            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("SetPlayerToNavMesh for " + ____owner.GetText() + " returned " + __result.ToString());
         }
     }
 }

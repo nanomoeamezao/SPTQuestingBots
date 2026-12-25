@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.BotLogic.BotMonitor;
 using QuestingBots.BotLogic.HiveMind;
@@ -17,15 +17,15 @@ namespace QuestingBots.Helpers
     {
         public static bool CanEnableBotDebugDataBroadcasting()
         {
-            if (!Singleton<ConfigUtil>.Instance.CurrentConfig.IsDebugEnabled())
+            if (!QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.IsDebugEnabled())
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("Bot debug data broadcasting disabled because debug is disabled in the server config");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Bot debug data broadcasting disabled because debug is disabled in the server config");
                 return false;
             }
 
-            if (!Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.BroadcastDebugDataToFikaClients)
+            if (!QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.BroadcastDebugDataToFikaClients)
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("Bot debug data broadcasting disabled in the server config");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Bot debug data broadcasting disabled in the server config");
                 return false;
             }
 
@@ -109,7 +109,8 @@ namespace QuestingBots.Helpers
                 return false;
             }
 
-            targetPoint = bot.Mover.ActualPathController.TargetPoint;
+            var target = bot.Mover.ActualPathController.TargetPoint;
+            targetPoint = target.HasValue ? target.Value : null;
             currentCorner = bot.Mover.ActualPathController.CurrentCorner();
 
             return true;
@@ -130,13 +131,13 @@ namespace QuestingBots.Helpers
         public static bool HasCurrentEnemy(this BotOwner bot, out int enemyPlayerId)
         {
             enemyPlayerId = -1;
-            Player? enemyPlayer = bot.Memory.GoalEnemy?.GroupInfo?.Player;
+            IPlayer? enemyPlayer = bot.Memory.GoalEnemy?.GroupInfo?.Player;
             if (enemyPlayer == null)
             {
                 return false;
             }
 
-            enemyPlayerId = enemyPlayer.GetPlayer.Id;
+            enemyPlayerId = enemyPlayer.Id;
             return enemyPlayer.HealthController.IsAlive;
         }
 

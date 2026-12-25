@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.BotLogic.BotMonitor;
 using QuestingBots.Components;
@@ -117,7 +117,7 @@ namespace QuestingBots.Controllers
             }
 
             message += " (" + botOwner.Side + ")";
-            Singleton<LoggingUtil>.Instance.LogInfo(message);
+            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(message);
         }
 
 
@@ -225,17 +225,16 @@ namespace QuestingBots.Controllers
                     continue;
                 }
 
-                group.AddEnemy(boss, EBotEnemyCause.addPlayer);
+                group.SetHostility(boss.GetPlayer, BotHostilityStatus.Enemy, "Questing Bots boss hostility");
 
-                //Singleton<LoggingUtil>.Instance.LogInfo("Group containing " + string.Join(", ", groupMembers.Select(m => m.GetText())) + " is now hostile toward " + boss.GetText());
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Group containing " + string.Join(", ", groupMembers.Select(m => m.GetText())) + " is now hostile toward " + boss.GetText());
             }
         }
 
         private static IEnumerable<BotOwner> getAliveGroupMembers(BotsGroup group)
         {
-            for (int m = 0; m < group.MembersCount; m++)
+            foreach (BotOwner member in group._members)
             {
-                BotOwner member = group.Member(m);
 
                 if ((member == null) || member.IsDead)
                 {

@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.BotLogic.BotMonitor.Monitors;
 using QuestingBots.BotLogic.HiveMind;
@@ -19,13 +19,13 @@ namespace QuestingBots.BotLogic.Recovery
     {
         private Stopwatch lookDirectionChangeTimer = Stopwatch.StartNew();
         private float lookDirectionChangeDelay = 0;
-        private float MaxHorizontalDegrees = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.LookAroundLimits.HorizontalDeg;
-        private float MaxVerticalDegreesDown = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.LookAroundLimits.VerticalDownDeg;
-        private float MaxVerticalDegreesUp = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.LookAroundLimits.VerticalUpDeg;
-        private float MinLookDirectionChangeDelay = (float)Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.LookAroundLimits.DirectionChangeDelay.Min;
-        private float MaxLookDirectionChangeDelay = (float)Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.LookAroundLimits.DirectionChangeDelay.Max;
-        private float LookDirectionRandomness = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.LookAroundLimits.DirectionRandomness;
-        private float MaxLookRotationSpeed = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.LookAroundLimits.MaxRotationSpeed;
+        private float MaxHorizontalDegrees = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.LookAroundLimits.HorizontalDeg;
+        private float MaxVerticalDegreesDown = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.LookAroundLimits.VerticalDownDeg;
+        private float MaxVerticalDegreesUp = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.LookAroundLimits.VerticalUpDeg;
+        private float MinLookDirectionChangeDelay = (float)QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.LookAroundLimits.DirectionChangeDelay.Min;
+        private float MaxLookDirectionChangeDelay = (float)QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.LookAroundLimits.DirectionChangeDelay.Max;
+        private float LookDirectionRandomness = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.LookAroundLimits.DirectionRandomness;
+        private float MaxLookRotationSpeed = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.LookAroundLimits.MaxRotationSpeed;
 
         private double ElapsedTimeSinceLastLookDirectionChange => lookDirectionChangeTimer.ElapsedMilliseconds / 1000.0;
 
@@ -90,7 +90,7 @@ namespace QuestingBots.BotLogic.Recovery
                 return null;
             }
 
-            Vector3 randomDirection = eligibleLookDirections.RandomElement();
+            Vector3 randomDirection = eligibleLookDirections[UnityEngine.Random.Range(0, eligibleLookDirections.Length)];
             return randomDirection;
         }
 

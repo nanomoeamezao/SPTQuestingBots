@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -25,15 +25,15 @@ namespace QuestingBots.Models
         {
             BotOwner = botOwner;
 
-            staminaLimits = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.SprintingLimitations.Stamina;
-            debounceTime = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.SprintingLimitations.EnableDebounceTime;
+            staminaLimits = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.SprintingLimitations.Stamina;
+            debounceTime = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.SprintingLimitations.EnableDebounceTime;
         }
 
         public void ExternalUpdate(bool value, bool withDebugCallback = true)
         {
             if (!trySprint(value, withDebugCallback))
             {
-                //Singleton<LoggingUtil>.Instance.LogWarning("Blocked request to change sprinting for " + BotOwner.GetText() + " to " + value);
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Blocked request to change sprinting for " + BotOwner.GetText() + " to " + value);
             }
         }
 

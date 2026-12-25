@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -87,8 +87,8 @@ namespace QuestingBots.CoroutineExtensions
                 }
                 catch (Exception ex)
                 {
-                    Singleton<LoggingUtil>.Instance.LogError("Cannot perform condition check for \"" + this.MethodName + "\".");
-                    Singleton<LoggingUtil>.Instance.LogError(ex.ToString());
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot perform condition check for \"" + this.MethodName + "\".");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(ex.ToString());
                 }
 
                 yield return base.WaitForNextFrame(false);
@@ -103,7 +103,7 @@ namespace QuestingBots.CoroutineExtensions
             }
             catch (Exception ex)
             {
-                Singleton<LoggingUtil>.Instance.LogError(ex.ToString());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(ex.ToString());
             }
 
             Run_Internal_End(false);
@@ -129,14 +129,14 @@ namespace QuestingBots.CoroutineExtensions
                 {
                     if (item == null)
                     {
-                        Singleton<LoggingUtil>.Instance.LogError("Item is null");
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Item is null");
                     }
                     else
                     {
-                        Singleton<LoggingUtil>.Instance.LogError("Aborting coroutine iteration for " + item.ToString());
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Aborting coroutine iteration for " + item.ToString());
                     }
 
-                    Singleton<LoggingUtil>.Instance.LogError(ex.ToString());
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(ex.ToString());
                 }
 
                 if (base.cycleTimer.ElapsedMilliseconds > base.maxTimePerIteration)
@@ -166,8 +166,8 @@ namespace QuestingBots.CoroutineExtensions
                 }
                 catch (Exception ex)
                 {
-                    Singleton<LoggingUtil>.Instance.LogError("Aborting coroutine iteration #" + repetition.ToString());
-                    Singleton<LoggingUtil>.Instance.LogError(ex.ToString());
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Aborting coroutine iteration #" + repetition.ToString());
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(ex.ToString());
                 }
 
                 if (base.cycleTimer.ElapsedMilliseconds > base.maxTimePerIteration)

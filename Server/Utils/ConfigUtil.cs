@@ -1,4 +1,4 @@
-﻿using QuestingBots.Configuration;
+using QuestingBots.Configuration;
 using QuestingBots.Helpers;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.Helpers.Server;
@@ -30,6 +30,10 @@ namespace QuestingBots.Utils
                 return _serverModDirectory;
             }
         }
+
+        private Dictionary<string, ScavRaidSettingsConfig>? _scavRaidSettings;
+        public Dictionary<string, ScavRaidSettingsConfig> ScavRaidSettings =>
+            _scavRaidSettings ??= GetObject<Dictionary<string, ScavRaidSettingsConfig>>("scavRaidSettings.json");
 
         private ModConfig _currentConfig = null!;
         public ModConfig CurrentConfig
@@ -78,7 +82,13 @@ namespace QuestingBots.Utils
             _modHelper = modHelper;
         }
 
-        private string GetServerModDirectory()
+        public void DisableMod()
+        {
+            _currentConfig ??= new ModConfig();
+            _currentConfig.DisableMod();
+        }
+
+        protected virtual string GetServerModDirectory()
         {
             return _modHelper.GetAbsolutePathToModFolder(Assembly.GetExecutingAssembly());
         }

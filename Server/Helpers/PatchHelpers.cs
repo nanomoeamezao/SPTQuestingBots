@@ -1,4 +1,4 @@
-﻿using SPTarkov.Reflection.Patching;
+using SPTarkov.Reflection.Patching;
 
 namespace QuestingBots.Helpers
 {
@@ -26,7 +26,7 @@ namespace QuestingBots.Helpers
             }
 
             patch.Enable();
-            return true;
+            return patch.IsActive;
         }
 
         public static bool TryDisablePatch<T>(this IEnumerable<IRuntimePatch> patches)

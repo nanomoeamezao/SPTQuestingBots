@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using DrakiaXYZ.BigBrain.Brains;
 using EFT;
 using QuestingBots.Controllers;
+using QuestingBots.Helpers;
 
 namespace QuestingBots.BotLogic.Sleep
 {
@@ -35,7 +36,7 @@ namespace QuestingBots.BotLogic.Sleep
             BotOwner.gameObject.SetActive(true);
             BotRegistrationManager.UnregisterSleepingBot(BotOwner);
 
-            BotOwner.PatrollingData.Unpause();
+            BotOwner.ResumePatrolIfReady();
             
             // Need to ensure BotState = EBotState.PreActive
             BotOwner.PostActivate();

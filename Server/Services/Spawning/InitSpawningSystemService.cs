@@ -1,4 +1,4 @@
-﻿using QuestingBots.Helpers;
+using QuestingBots.Helpers;
 using QuestingBots.Patches;
 using QuestingBots.Services.Internal;
 using QuestingBots.Utils;
@@ -8,192 +8,155 @@ using SPTarkov.Server.Core.DI;
 using SPTarkov.Server.Core.Models.Eft.Common;
 using SPTarkov.Server.Core.Models.Spt.Config;
 using SPTarkov.Server.Core.Models.Spt.Tables;
-using System.Collections;
-using System.Collections.Generic;
 
 namespace QuestingBots.Services.Spawning
 {
     [Injectable(TypePriority = OnLoadOrder.Preload + QuestingBots_Server.LOAD_ORDER_OFFSET + 1)]
-    public class InitSpawningSystemService : AbstractService
+    public class InitSpawningSystemService(
+        LoggingUtil logger,
+        ConfigUtil config,
+        BotConfig botConfig,
+        LocationConfig locationConfig,
+        LocationTable locationTable,
+        IEnumerable<IRuntimePatch> patches
+    ) : AbstractService(logger, config)
     {
-        private LoggingUtil _logger;
-        private ConfigUtil _config;
-        private PmcConfig _pmcConfig;
-        private BotConfig _botConfig;
-        private LocationConfig _locationConfig;
-        private LocationTable _locationTable;
-        private IEnumerable<IRuntimePatch> _patches;
-
-        public InitSpawningSystemService
-        (
-            LoggingUtil logger,
-            ConfigUtil config,
-            PmcConfig pmcConfig,
-            BotConfig botConfig,
-            LocationConfig locationConfig,
-            LocationTable locationTable,
-            IEnumerable<IRuntimePatch> patches
-        ) : base(logger, config)
-        {
-            _logger = logger;
-            _config = config;
-            _pmcConfig = pmcConfig;
-            _botConfig = botConfig;
-            _locationConfig = locationConfig;
-            _locationTable = locationTable;
-            _patches = patches;
-        }
+        private bool _initialized;
 
         protected override void OnLoadIfModIsEnabled()
         {
-            EnablePlayerScavGeneration();
-
-            if (!_config.CurrentConfig.BotSpawns.Enabled)
+            if (_initialized)
             {
                 return;
             }
 
-            DisableRogueSpawningDelayOnLighthouse();
-            RemovePvEPMCWaves();
-            RemoveCustomBotWaves(_locationConfig.CustomWaves?.Boss, "PMC Boss");
-            RemoveCustomBotWaves(_locationConfig.CustomWaves?.Normal, "Scav");
-            RemoveCustomBotWaves(_pmcConfig.CustomPmcWaves, "PMC");
-            UseEFTBotCaps();
-        }
+            _initialized = true;
+            var spawning = Config.CurrentConfig.BotSpawns;
+            if (Config.CurrentConfig.AdjustPScavChance.Enabled || (spawning.Enabled && spawning.PScavs.Enabled))
+            {
+                if (!EnablePlayerScavGeneration())
+                {
+                    Config.CurrentConfig.AdjustPScavChance.Enabled = false;
+                    spawning.PScavs.Enabled = false;
+                }
+            }
 
-        private void EnablePlayerScavGeneration()
-        {
-            if (!ShouldDisablePlayerScavConversionChance())
+            if (!spawning.Enabled || (!spawning.PMCs.Enabled && !spawning.PScavs.Enabled))
             {
                 return;
             }
 
-            _logger.Info("Player scav spawning will be managed by the Questing Bots spawning system");
-
-            _botConfig.ChanceAssaultScavHasPlayerScavName = 0;
-
-            if (!_patches.TryEnablePatch<GenerateBotWavePatch>())
+            if ((OwnsPmcSpawns("lighthouse") || OwnsPlayerScavSpawns("lighthouse")) &&
+                spawning.LimitInitialBossSpawns.DisableRogueDelay &&
+                locationConfig.RogueLighthouseSpawnTimeSettings.WaitTimeSeconds > -1)
             {
-                _logger.Error("Could not enable GenerateBotWavePatch");
+                locationConfig.RogueLighthouseSpawnTimeSettings.WaitTimeSeconds = -1;
+                Logger.Info("Removed SPT Rogue spawn delay on Lighthouse", true);
+            }
+
+            foreach (Location location in locationTable.GetDictionary().Values)
+            {
+                if (location?.Base?.Id is not string id)
+                {
+                    continue;
+                }
+
+                if (OwnsPmcSpawns(id))
+                {
+                    location.Base.BossLocationSpawn?.RemoveAll(wave => IsPmc(wave.BossName));
+                    location.Base.Waves?.RemoveAll(wave => DatabaseHelpers.PMCRoles.Contains(wave.WildSpawnType));
+                }
+
+                if (OwnsPmcSpawns(id) || OwnsPlayerScavSpawns(id))
+                {
+                    AdjustBotCap(id.ToLowerInvariant(), location.Base.BotMax);
+                }
+            }
+
+            RemoveCustomPmcWaves(locationConfig.CustomWaves?.Boss, wave => IsPmc(wave.BossName));
+            RemoveCustomPmcWaves(locationConfig.CustomWaves?.Normal, wave => DatabaseHelpers.PMCRoles.Contains(wave.WildSpawnType));
+            if (locationConfig.RolledBossWaves != null)
+            {
+                foreach (var (map, waveGroups) in locationConfig.RolledBossWaves)
+                {
+                    if (OwnsPmcSpawns(map))
+                    {
+                        foreach (var waveGroup in waveGroups)
+                        {
+                            waveGroup.RemoveAll(wave => IsPmc(wave.BossName));
+                        }
+                    }
+                }
             }
         }
 
-        private bool ShouldDisablePlayerScavConversionChance()
+        private bool EnablePlayerScavGeneration()
         {
-            if (_config.CurrentConfig.AdjustPScavChance.Enabled)
+            try
             {
-                return true;
+                _ = GenerateBotWavePatch.SetRandomisedGameVersionAndCategoryMethod;
+                if (patches.TryEnablePatch<GenerateBotWavePatch>())
+                {
+                    botConfig.ChanceAssaultScavHasPlayerScavName = 0;
+                    Logger.Info("Player scav conversion will be managed by Questing Bots");
+                    return true;
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Error($"Could not enable the Questing Bots player Scav patch: {ex.Message}");
+                return false;
             }
 
-            if (_config.CurrentConfig.BotSpawns.Enabled && _config.CurrentConfig.BotSpawns.PScavs.Enabled)
-            {
-                return true;
-            }
-
+            Logger.Error("Questing Bots player Scav patch is unavailable. Keeping stock player Scav conversion.");
             return false;
         }
 
-        private void DisableRogueSpawningDelayOnLighthouse()
+        private bool OwnsPmcSpawns(string map) =>
+            Config.CurrentConfig.BotSpawns.PMCs.Enabled &&
+            !Config.CurrentConfig.BotSpawns.PMCs.DisabledMaps.Contains(map, StringComparer.OrdinalIgnoreCase);
+
+        private bool OwnsPlayerScavSpawns(string map) =>
+            Config.CurrentConfig.BotSpawns.PScavs.Enabled &&
+            !Config.CurrentConfig.BotSpawns.PScavs.DisabledMaps.Contains(map, StringComparer.OrdinalIgnoreCase);
+
+        private static bool IsPmc(string? role) => DatabaseHelpers.PMCRoleNames.Contains(role, StringComparer.OrdinalIgnoreCase);
+
+        private void RemoveCustomPmcWaves<T>(Dictionary<string, List<T>>? wavesByMap, Predicate<T> isPmc)
         {
-            if (!_config.CurrentConfig.BotSpawns.LimitInitialBossSpawns.DisableRogueDelay)
+            if (wavesByMap == null)
             {
                 return;
             }
 
-            if (_locationConfig.RogueLighthouseSpawnTimeSettings.WaitTimeSeconds > -1)
+            foreach (var (map, waves) in wavesByMap)
             {
-                _locationConfig.RogueLighthouseSpawnTimeSettings.WaitTimeSeconds = -1;
-                _logger.Info("Removed SPT Rogue spawn delay on Lighthouse", true);
-            }
-        }
-
-        private void RemovePvEPMCWaves()
-        {
-            int removedWaves = 0;
-            foreach(Location location in _locationTable.GetDictionary().Values)
-            {
-                removedWaves += RemovePvEPMCWavesFromLocation(location);
-            }
-
-            if (removedWaves > 0)
-            {
-                _logger.Info($"Removed {removedWaves} PvE PMC waves", true);
-            }
-        }
-
-        private int RemovePvEPMCWavesFromLocation(Location location)
-        {
-            if (location?.Base?.BossLocationSpawn == null)
-            {
-                return 0;
-            }
-
-            List<BossLocationSpawn> bossSpawnsToRemove = new List<BossLocationSpawn>();
-            foreach (BossLocationSpawn bossLocationSpawn in location.Base.BossLocationSpawn)
-            {
-                if (DatabaseHelpers.PMCRoleNames.Contains(bossLocationSpawn.BossName))
+                if (OwnsPmcSpawns(map))
                 {
-                    bossSpawnsToRemove.Add(bossLocationSpawn);
+                    waves.RemoveAll(isPmc);
                 }
             }
-
-            return location.Base.BossLocationSpawn.RemoveAll(bossSpawnsToRemove.Contains);
         }
 
-        private void RemoveCustomBotWaves<T>(Dictionary<string, List<T>>? botWaves, string waveName)
+        private void AdjustBotCap(string map, int eftCap)
         {
-            if (botWaves == null)
+            if (!botConfig.MaxBotCap.TryGetValue(map, out int originalCap))
             {
                 return;
             }
 
-            int removedWaves = 0;
-            foreach (var key in botWaves.Keys)
+            var adjustments = Config.CurrentConfig.BotSpawns.BotCapAdjustments;
+            int cap = originalCap;
+            if (adjustments.UseEFTBotCaps && (!adjustments.OnlyDecreaseBotCaps || originalCap > eftCap))
             {
-                removedWaves += botWaves[key].Count;
-                botWaves[key].Clear();
+                cap = eftCap;
             }
 
-            if (removedWaves > 0)
+            cap += adjustments.MapSpecificAdjustments.GetValueOrDefault(map);
+            botConfig.MaxBotCap[map] = cap;
+            if (cap != originalCap)
             {
-                _logger.Info($"Removed {removedWaves} custom {waveName} waves", true);
-            }
-        }
-
-        private void UseEFTBotCaps()
-        {
-            foreach (Location location in _locationTable.GetDictionary().Values)
-            {
-                if (location?.Base == null)
-                {
-                    continue;
-                }
-
-                string locationId = location.Base.Id.ToLower();
-                if (!_botConfig.MaxBotCap.ContainsKey(locationId))
-                {
-                    continue;
-                }
-
-                int originalSPTBotCap = _botConfig.MaxBotCap[locationId];
-                int eftBotCap = location.Base.BotMax;
-
-                bool shouldAdjustBotCap = !_config.CurrentConfig.BotSpawns.BotCapAdjustments.OnlyDecreaseBotCaps;
-                shouldAdjustBotCap |= originalSPTBotCap > eftBotCap;
-
-                if (shouldAdjustBotCap && _config.CurrentConfig.BotSpawns.BotCapAdjustments.UseEFTBotCaps)
-                {
-                    _botConfig.MaxBotCap[locationId] = location.Base.BotMax;
-                }
-
-                int fixedAdjustment = _config.CurrentConfig.BotSpawns.BotCapAdjustments.MapSpecificAdjustments[locationId];
-                _botConfig.MaxBotCap[locationId] += fixedAdjustment;
-
-                int newBotCap = _botConfig.MaxBotCap[locationId];
-                if (newBotCap != originalSPTBotCap)
-                {
-                    _logger.Info($"Updated bot cap for {locationId} to {newBotCap} (Original SPT: {originalSPTBotCap}, EFT: {eftBotCap}, Fixed Adjustment: {fixedAdjustment})");
-                }
+                Logger.Info($"Updated bot cap for {map} to {cap} (original SPT cap: {originalCap}, EFT cap: {eftCap})", true);
             }
         }
     }

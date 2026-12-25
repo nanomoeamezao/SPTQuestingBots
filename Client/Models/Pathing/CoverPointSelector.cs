@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using EFT.EnvironmentEffect;
 using QuestingBots.BotLogic.BotMonitor;
@@ -19,12 +19,12 @@ namespace QuestingBots.Models.Pathing
     {
         private CoverSearchDefenceData _coverSearchDefenceData;
 
-        protected override float MaxSearchDistanceBoss => Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotZoneUpdates.CoverPointUpdates.MaxSearchDistanceForBosses;
-        protected override float MaxSearchDistanceFollower => Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotZoneUpdates.CoverPointUpdates.MaxSearchDistanceForFollowers;
-        protected override float MinSearchDistanceBoss => Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotZoneUpdates.CoverPointUpdates.MinSearchDistanceForBosses;
-        protected override float MinSearchDistanceFollower => Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotZoneUpdates.CoverPointUpdates.MinSearchDistanceForFollowers;
-        protected override float DebounceTimeAfterChecking => Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotZoneUpdates.CoverPointUpdates.DebounceTimeAfterChecking;
-        protected override float DebounceTimeAfterUpdating => Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotZoneUpdates.CoverPointUpdates.DebounceTimeAfterUpdating;
+        protected override float MaxSearchDistanceBoss => QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotZoneUpdates.CoverPointUpdates.MaxSearchDistanceForBosses;
+        protected override float MaxSearchDistanceFollower => QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotZoneUpdates.CoverPointUpdates.MaxSearchDistanceForFollowers;
+        protected override float MinSearchDistanceBoss => QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotZoneUpdates.CoverPointUpdates.MinSearchDistanceForBosses;
+        protected override float MinSearchDistanceFollower => QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotZoneUpdates.CoverPointUpdates.MinSearchDistanceForFollowers;
+        protected override float DebounceTimeAfterChecking => QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotZoneUpdates.CoverPointUpdates.DebounceTimeAfterChecking;
+        protected override float DebounceTimeAfterUpdating => QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotZoneUpdates.CoverPointUpdates.DebounceTimeAfterUpdating;
 
         public CoverLevel SelectedPointCoverLevel => SelectedPoint?.CoverLevel ?? CoverLevel.Stay;
         public Vector3 SelectedPointToWallVector => SelectedPoint?.ToWallVector ?? Vector3.zero;
@@ -87,7 +87,7 @@ namespace QuestingBots.Models.Pathing
 
             if ((SelectedPosition != null) && (Vector3.Distance(centerPoint, SelectedPosition.Value) < maxSearchDistance))
             {
-                //Singleton<LoggingUtil>.Instance.LogDebug(Bot.GetText() + " already has a nearby cover point");
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug(Bot.GetText() + " already has a nearby cover point");
                 return;
             }
 
@@ -96,24 +96,24 @@ namespace QuestingBots.Models.Pathing
             CustomNavigationPoint? newCoverPoint = GetNewCoverPoint(centerPoint);
             if (newCoverPoint == null)
             {
-                //Singleton<LoggingUtil>.Instance.LogDebug("Could not find a new cover point for " + Bot.GetText());
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Could not find a new cover point for " + Bot.GetText());
                 return;
             }
 
             float distance = Vector3.Distance(centerPoint, newCoverPoint.Position);
             if (distance > maxSearchDistance)
             {
-                //Singleton<LoggingUtil>.Instance.LogDebug("New cover point for " + Bot.GetText() + " is too far (" + distance + "m)");
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("New cover point for " + Bot.GetText() + " is too far (" + distance + "m)");
                 return;
             }
 
             if (!Bot.Position.HasCompletePathTo(newCoverPoint.Position))
             {
-                //Singleton<LoggingUtil>.Instance.LogDebug(Bot.GetText() + " does not have a complete path to new cover point " + distance + "m away");
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug(Bot.GetText() + " does not have a complete path to new cover point " + distance + "m away");
                 return;
             }
 
-            //Singleton<LoggingUtil>.Instance.LogDebug("Found cover point for " + Bot.GetText());
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Found cover point for " + Bot.GetText());
             SetSelectedPoint(newCoverPoint, centerPoint);
 
             ReserveSelectedCoverPoint();
@@ -122,7 +122,7 @@ namespace QuestingBots.Models.Pathing
         private CustomNavigationPoint? GetNewCoverPoint(Vector3 centerPoint)
         {
             ShootToPoint shootToPoint = Bot.CurrentEnemyTargetPosition(true);
-            Vector3? closestFriendCoverPoint = Bot.Covers.ClosestFriendCoverPoint();
+            var closestFriendCoverPoint = Bot.Covers.ClosestFriendCoverPoint();
             
             CoverSearchData coverSearchData = new CoverSearchData(centerPoint, Bot.CoverSearchInfo, CoverShootType.hide, GetMaxSearchDistanceSqr(),
                 GetMinSearchDistanceSqr(), CoverSearchType.distToBotAndToCenter, shootToPoint, closestFriendCoverPoint, null,
@@ -142,7 +142,7 @@ namespace QuestingBots.Models.Pathing
         private const int MAX_ITERATIONS = 1000;
         private CustomNavigationPoint? GetClosestCoverPoint(Vector3 centerPoint, CoverPointEvaluator coverPointEvaluator)
         {
-            return Bot.Covers._аFindByGraph.GetClosestPoint(Bot, centerPoint, false, coverPointEvaluator.IsPointGood, false, MAX_ITERATIONS);
+            return Bot.Covers.GetClosestPoint(centerPoint, (Func<GroupPoint, bool>)coverPointEvaluator.IsPointGood, false, MAX_ITERATIONS);
         }
 
         private class CoverPointEvaluator

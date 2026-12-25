@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT.Communications;
 using HarmonyLib;
 using QuestingBots.Utils;
@@ -20,7 +20,7 @@ namespace QuestingBots.ExternalMods.LoadedModInfo
 
         public override bool IsCompatible()
         {
-            if (!Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.Enabled)
+            if (!QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.Enabled)
             {
                 return true;
             }
@@ -31,9 +31,9 @@ namespace QuestingBots.ExternalMods.LoadedModInfo
             }
 
             NotificationManager.DisplayWarningNotification(IncompatibilityMessage, EFT.Communications.ENotificationDurationType.Long);
-            Singleton<LoggingUtil>.Instance.LogWarningToServerConsole(IncompatibilityMessage);
+            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarningToServerConsole(IncompatibilityMessage);
             // TODO: Decide if to disable BotSpawns config and spawn patches. Spawns will work, however the game start will not be delayed.
-            // Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.Enabled = false;
+            // QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.Enabled = false;
             // DisableSpawnPatches();
             return false;
         }

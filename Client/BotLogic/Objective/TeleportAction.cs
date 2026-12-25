@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.BotLogic.BotMonitor;
 using QuestingBots.Helpers;
@@ -25,7 +25,6 @@ namespace QuestingBots.BotLogic.Objective
         {
             base.Start();
 
-            BotOwner.PatrollingData.Pause();
 
             teleportTargetPosition = ObjectiveManager.TargetPosition;
             if (teleportTargetPosition != null)
@@ -35,19 +34,12 @@ namespace QuestingBots.BotLogic.Objective
             if (teleportTargetPosition == null)
             {
                 string targetPositionText = ObjectiveManager.TargetPosition == null ? "null position" : ObjectiveManager.TargetPosition.ToString();
-                Singleton<LoggingUtil>.Instance.LogError(BotOwner.GetText() + " cannot teleport to " + targetPositionText);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(BotOwner.GetText() + " cannot teleport to " + targetPositionText);
 
                 ObjectiveManager.FailObjective();
 
                 return;
             }
-        }
-
-        public override void Stop()
-        {
-            base.Stop();
-
-            BotOwner.PatrollingData.Unpause();
         }
 
         public override void Update(DrakiaXYZ.BigBrain.Brains.CustomLayer.ActionData data)
@@ -93,7 +85,7 @@ namespace QuestingBots.BotLogic.Objective
                 if (!wasStuck)
                 {
                     ObjectiveManager.StuckCount++;
-                    Singleton<LoggingUtil>.Instance.LogWarning("Bot " + BotOwner.GetText() + " is stuck and will get a new objective.");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Bot " + BotOwner.GetText() + " is stuck and will get a new objective.");
                 }
                 wasStuck = true;
 
@@ -131,11 +123,11 @@ namespace QuestingBots.BotLogic.Objective
             //if (!pathStatus.HasValue || (pathStatus.Value != NavMeshPathStatus.PathComplete))
             if (!pathStatus.HasValue || (BotOwner.Mover?.IsPathComplete(position, 0.5f) != true))
             {
-                Singleton<LoggingUtil>.Instance.LogWarning(BotOwner.GetText() + " cannot find a complete path to " + position.ToString());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning(BotOwner.GetText() + " cannot find a complete path to " + position.ToString());
 
                 ObjectiveManager.FailObjective();
 
-                if (Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled && Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowFailedPaths)
+                if (QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled && QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowFailedPaths)
                 {
                     drawBotPath(Color.yellow);
                 }

@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using EFT.Interactive;
 using QuestingBots.BotLogic.BotMonitor;
@@ -87,7 +87,7 @@ namespace QuestingBots.BotLogic.Objective
                     ObjectiveManager.CompleteObjective();
                 }
 
-                //Singleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " reached its objective (" + ObjectiveManager + ").");
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " reached its objective (" + ObjectiveManager + ").");
 
                 return;
             }
@@ -102,7 +102,7 @@ namespace QuestingBots.BotLogic.Objective
                 if (!wasStuck)
                 {
                     ObjectiveManager.StuckCount++;
-                    Singleton<LoggingUtil>.Instance.LogWarning("Bot " + BotOwner.GetText() + " is stuck and will get a new objective.");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Bot " + BotOwner.GetText() + " is stuck and will get a new objective.");
                 }
                 wasStuck = true;
 
@@ -138,13 +138,13 @@ namespace QuestingBots.BotLogic.Objective
             //if (!pathStatus.HasValue || (pathStatus.Value == NavMeshPathStatus.PathInvalid))
             if (!pathStatus.HasValue)
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Bot " + BotOwner.GetText() + " cannot find a path to " + ObjectiveManager);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Bot " + BotOwner.GetText() + " cannot find a path to " + ObjectiveManager);
                 ObjectiveManager.FailObjective();
                 return false;
             }
 
             // Check if a door must be unlocked to complete proceed with the objective
-            if ((ObjectiveManager.DoorIDToUnlockForObjective != "") && (ObjectiveManager.BotPath.DistanceToTarget < Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.SearchRadius))
+            if ((ObjectiveManager.DoorIDToUnlockForObjective != "") && (ObjectiveManager.BotPath.DistanceToTarget < QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.SearchRadius))
             {
                 WorldInteractiveObject doorToUnlockForObjective = Singleton<GameWorld>.Instance.GetComponent<Components.LocationData>().FindWorldInteractiveObjectsByID(ObjectiveManager.DoorIDToUnlockForObjective);
 
@@ -170,14 +170,14 @@ namespace QuestingBots.BotLogic.Objective
 
             // If the bot is far from its objective position but its path is incomplete, have it try going there anyway. Sometimes I get lost too,
             // so who am I to judge?
-            if (ObjectiveManager.BotPath.HasPath && (distanceToEndOfPath > Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotSearchDistances.MaxNavMeshPathError))
+            if (ObjectiveManager.BotPath.HasPath && (distanceToEndOfPath > QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotSearchDistances.MaxNavMeshPathError))
             {
                 // Check if this is the first time an incomplete path was generated. If so, write a warning message. 
                 if (ObjectiveManager.HasCompletePath)
                 {
                     if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                     {
-                        Singleton<LoggingUtil>.Instance.LogInfo("Bot " + BotOwner.GetText() + " cannot find a complete path to its objective (" + ObjectiveManager + "). Trying anyway. Distance from end of path to objective: " + missingDistance);
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Bot " + BotOwner.GetText() + " cannot find a complete path to its objective (" + ObjectiveManager + "). Trying anyway. Distance from end of path to objective: " + missingDistance);
                     }
                     ObjectiveManager.ReportIncompletePath();
                 }
@@ -186,21 +186,21 @@ namespace QuestingBots.BotLogic.Objective
             }
 
             // Check if it's possible that a locked door is blocking the bot's path
-            if (missingDistance <= Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.SearchRadius)
+            if (missingDistance <= QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.SearchRadius)
             {
                 // Check if the bot is allowed to unlock doors
                 if (ObjectiveManager.MustUnlockDoor || isAllowedToUnlockDoors())
                 {
                     // Find a door for the bot to unlock
-                    bool foundDoor = ObjectiveManager.MustUnlockDoor || tryFindLockedDoorToOpen(Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.SearchRadius);
-                    Door? door = ObjectiveManager.GetCurrentQuestInteractiveObject() as Door;
+                    bool foundDoor = ObjectiveManager.MustUnlockDoor || tryFindLockedDoorToOpen(QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.SearchRadius);
+                    Door? door = ObjectiveManager.GetCurrentQuestInteractiveObject()?.TryCast<Door>();
 
                     // If there is a door for the bot to unlock, have it try doing that
                     if (foundDoor && (door != null))
                     {
                         if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                         {
-                            Singleton<LoggingUtil>.Instance.LogInfo("Bot " + BotOwner.GetText() + " must unlock door " + door.Id + "...");
+                            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Bot " + BotOwner.GetText() + " must unlock door " + door.Id + "...");
                         }
 
                         unlockDebounceTimer.Restart();
@@ -210,23 +210,23 @@ namespace QuestingBots.BotLogic.Objective
             }
 
             // Check if the bot got "close enough" to its objective
-            if (distanceToObjective < Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotSearchDistances.ObjectiveReachedNavMeshPathError)
+            if (distanceToObjective < QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotSearchDistances.ObjectiveReachedNavMeshPathError)
             {
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                 {
-                    Singleton<LoggingUtil>.Instance.LogInfo("Bot " + BotOwner.GetText() + " cannot find a complete path to its objective (" + ObjectiveManager + "). Got close enough. Remaining distance to objective: " + distanceToObjective);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Bot " + BotOwner.GetText() + " cannot find a complete path to its objective (" + ObjectiveManager + "). Got close enough. Remaining distance to objective: " + distanceToObjective);
                 }
                 ObjectiveManager.CompleteObjective();
 
                 return true;
             }
 
-            //Singleton<LoggingUtil>.Instance.LogInfo("Distance to objective: " + distanceToObjective + ", Distance to end of path: " + distanceToEndOfPath + ", Missing distance: " + missingDistance);
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Distance to objective: " + distanceToObjective + ", Distance to end of path: " + distanceToEndOfPath + ", Missing distance: " + missingDistance);
 
             // If all previous checks fail, the bot is unable to reach its objective position
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Bot " + BotOwner.GetText() + " cannot find a complete path to its objective (" + ObjectiveManager + "). Giving up. Remaining distance to objective: " + distanceToObjective);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Bot " + BotOwner.GetText() + " cannot find a complete path to its objective (" + ObjectiveManager + "). Giving up. Remaining distance to objective: " + distanceToObjective);
             }
             ObjectiveManager.FailObjective();
             ObjectiveManager.StuckCount++;
@@ -236,7 +236,7 @@ namespace QuestingBots.BotLogic.Objective
 
         private bool isAllowedToUnlockDoors()
         {
-            float debounceTime = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.DebounceTime;
+            float debounceTime = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.DebounceTime;
             double? timeSinceStarted = ObjectiveManager.TimeSinceJobAssigmentStarted();
 
             // Don't search for doors every cycle or too many may be selected in a short time
@@ -247,19 +247,19 @@ namespace QuestingBots.BotLogic.Objective
 
             EBotType botType = Controllers.BotRegistrationManager.GetBotType(BotOwner);
 
-            if ((botType == EBotType.PMC) && Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.Enabled.PMC)
+            if ((botType == EBotType.PMC) && QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.Enabled.PMC)
             {
                 return true;
             }
-            if ((botType == EBotType.Scav) && Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.Enabled.Scav)
+            if ((botType == EBotType.Scav) && QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.Enabled.Scav)
             {
                 return true;
             }
-            if ((botType == EBotType.PScav) && Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.Enabled.PScav)
+            if ((botType == EBotType.PScav) && QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.Enabled.PScav)
             {
                 return true;
             }
-            if ((botType == EBotType.Boss) && Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.Enabled.Boss)
+            if ((botType == EBotType.Boss) && QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.Enabled.Boss)
             {
                 return true;
             }
@@ -295,7 +295,7 @@ namespace QuestingBots.BotLogic.Objective
             WorldInteractiveObject worldInteractiveObject = Singleton<GameWorld>.Instance.GetComponent<Components.LocationData>().FindWorldInteractiveObjectsByID(ObjectiveManager.DoorIDToUnlockForObjective);
             if (worldInteractiveObject == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Bot " + BotOwner.GetText() + " cannot find door " + ObjectiveManager.DoorIDToUnlockForObjective);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Bot " + BotOwner.GetText() + " cannot find door " + ObjectiveManager.DoorIDToUnlockForObjective);
                 return;
             }
 

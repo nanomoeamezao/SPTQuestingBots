@@ -30,7 +30,7 @@ namespace QuestingBots.Helpers
         // From LootPatrolLayer.method_16()
         public static AILootPointsCluster? FindTargetLootCluster(this BotOwner botOwner)
         {
-            List<AILootPointsCluster> lootPointClusters = Singleton<IBotGame>.Instance.BotsController.CoversData.Patrols.LootPointClusters;
+            var lootPointClusters = Singleton<IBotGame>.Instance.BotsController.CoversData.Patrols.LootPointClusters;
             int num = -1;
             double num2 = 0.0;
             for (int i = 0; i < lootPointClusters.Count; i++)

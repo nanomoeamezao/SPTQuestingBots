@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -10,6 +10,8 @@ namespace QuestingBots.BehaviorExtensions
 {
     public abstract class MonoBehaviourDelayedUpdate : MonoBehaviour
     {
+        public MonoBehaviourDelayedUpdate(IntPtr pointer) : base(pointer) { }
+
         public int UpdateInterval { get; set; } = 100;
 
         private Stopwatch updateTimer = Stopwatch.StartNew();

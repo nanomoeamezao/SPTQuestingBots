@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -12,7 +12,6 @@ using QuestingBots.Components.Spawning;
 using QuestingBots.Controllers;
 using QuestingBots.Helpers;
 using QuestingBots.Utils;
-using SPT.Custom.CustomAI;
 using UnityEngine;
 
 namespace QuestingBots.BotLogic.HiveMind
@@ -29,15 +28,18 @@ namespace QuestingBots.BotLogic.HiveMind
 
     public class BotHiveMindMonitor : MonoBehaviourDelayedUpdate
     {
+        public BotHiveMindMonitor(IntPtr pointer) : base(pointer) { }
+
         internal static List<BotOwner> deadBots = new List<BotOwner>();
         internal static Dictionary<BotOwner, BotOwner?> botGroupLeaders = new Dictionary<BotOwner, BotOwner?>();
         internal static Dictionary<BotOwner, List<BotOwner>> botGroupFollowers = new Dictionary<BotOwner, List<BotOwner>>();
 
         private static Dictionary<BotHiveMindSensorType, BotHiveMindAbstractSensor> sensors = new Dictionary<BotHiveMindSensorType, BotHiveMindAbstractSensor>();
 
-        public BotHiveMindMonitor()
+        protected void Awake()
         {
             UpdateInterval = 50;
+            sensors.Clear();
 
             sensors.Add(BotHiveMindSensorType.InCombat, new BotHiveMindIsInCombatSensor());
             sensors.Add(BotHiveMindSensorType.IsSuspicious, new BotHiveMindIsSuspiciousSensor());
@@ -141,6 +143,22 @@ namespace QuestingBots.BotLogic.HiveMind
             {
                 sensor.RegisterBot(bot);
             }
+        }
+
+        internal static void UnregisterBot(BotOwner bot)
+        {
+            botGroupLeaders.Remove(bot);
+            botGroupFollowers.Remove(bot);
+            deadBots.Remove(bot);
+            foreach (var follower in botGroupLeaders.Keys.ToArray())
+            {
+                if (botGroupLeaders[follower] == bot)
+                    botGroupLeaders[follower] = null;
+            }
+            foreach (var followers in botGroupFollowers.Values)
+                followers.Remove(bot);
+            foreach (var sensor in sensors.Values)
+                sensor.UnregisterBot(bot);
         }
 
         public static bool IsRegistered(BotOwner? bot)
@@ -270,7 +288,7 @@ namespace QuestingBots.BotLogic.HiveMind
 
                 if (member.IsDead)
                 {
-                    Singleton<LoggingUtil>.Instance.LogError(bot.GetText() + " is trying to regroup with dead follower: " + member.GetText());
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(bot.GetText() + " is trying to regroup with dead follower: " + member.GetText());
                     continue;
                 }
 
@@ -293,7 +311,7 @@ namespace QuestingBots.BotLogic.HiveMind
                 return;
             }
 
-            Singleton<LoggingUtil>.Instance.LogInfo("Separating " + bot.GetText() + " from its group...");
+            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Separating " + bot.GetText() + " from its group...");
 
             // Clear stored information about the bot's boss (if applicable)
             foreach (BotOwner follower in botGroupLeaders.Keys.ToArray())
@@ -347,24 +365,29 @@ namespace QuestingBots.BotLogic.HiveMind
             {
                 bot.BotsGroup.BossGroup = null;
 
-                foreach (BotOwner follower in bot.Boss.Followers)
+                foreach (IBotOwner follower in bot.Boss.Followers)
                 {
-                    follower.BotFollower.BossToFollow = null;
+                    BotOwner? followerOwner = follower.TryCast<BotOwner>();
+                    if (followerOwner != null)
+                    {
+                        followerOwner.BotFollower.BossToFollow = null;
+                    }
                 }
 
                 // Setting a new leader is only required for groups that have more than 2 bots
                 if (bot.Boss.Followers.Count > 1)
                 {
-                    BotOwner newLeader = bot.Boss.Followers.RandomElement();
-                    newLeader.Boss.SetBoss(bot.Boss.Followers.Count);
+                    BotOwner? newLeader = bot.Boss.Followers.RandomElement().TryCast<BotOwner>();
+                    newLeader?.Boss.SetBoss(bot.Boss.Followers.Count);
 
-                    if (bot.BotsGroup.BossGroup == null)
+                    BotOwner? selectedBoss = bot.BotsGroup.BossGroup?.Boss;
+                    if (selectedBoss != null)
                     {
-                        Singleton<LoggingUtil>.Instance.LogError("Could not set BossGroup for " + newLeader.GetText());
+                        ManagedSingleton<LoggingUtil>.Instance.LogInfo("Selected a new group leader for " + bot.Boss.Followers.Count + " followers: " + selectedBoss.GetText());
                     }
                     else
                     {
-                        Singleton<LoggingUtil>.Instance.LogInfo("Selected a new group leader for " + bot.Boss.Followers.Count + " followers: " + bot.BotsGroup.BossGroup.Boss.GetText());
+                        ManagedSingleton<LoggingUtil>.Instance.LogError("Could not select a new group leader for " + bot.GetText());
                     }
                 }
             }
@@ -376,16 +399,13 @@ namespace QuestingBots.BotLogic.HiveMind
             BotSpawner botSpawnerClass = Singleton<IBotGame>.Instance.BotsController.BotSpawner;
             BotZone closestBotZone = botSpawnerClass.GetClosestZone(bot.Position, out float dist);
             BotsGroup newGroup = BotGroupHelpers.CreateGroup(bot, closestBotZone, 1);
+            currentGroup.RemoveMember(bot);
             bot.BotsGroup = newGroup;
-            newGroup.Lock();
-
-            currentGroup._members.Remove(bot);
 
             // Make the bot's old group members friendly
-            List<BotOwner> oldGroupMembers = currentGroup.GetAllMembers();
-            foreach (BotOwner oldGroupMember in oldGroupMembers)
+            foreach (BotOwner oldGroupMember in currentGroup._members)
             {
-                newGroup.AddAlly(oldGroupMember.GetPlayer);
+                newGroup.FormAlliance(oldGroupMember.GetPlayer);
             }
         }
 
@@ -426,7 +446,7 @@ namespace QuestingBots.BotLogic.HiveMind
                 {
                     if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
                     {
-                        Singleton<LoggingUtil>.Instance.LogDebug("Group leader " + botGroupLeaders[bot].GetText() + " is now dead.");
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Group leader " + botGroupLeaders[bot].GetText() + " is now dead.");
                     }
 
                     if (botGroupFollowers.ContainsKey(botGroupLeaders[bot]!))
@@ -464,7 +484,7 @@ namespace QuestingBots.BotLogic.HiveMind
             {
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
                 {
-                    Singleton<LoggingUtil>.Instance.LogInfo("Bot " + bot.GetText() + " is now a follower for " + leader.GetText());
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Bot " + bot.GetText() + " is now a follower for " + leader.GetText());
                 }
 
                 botGroupFollowers[leader].Add(bot);
@@ -487,7 +507,7 @@ namespace QuestingBots.BotLogic.HiveMind
 
                     if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
                     {
-                        Singleton<LoggingUtil>.Instance.LogDebug("Group leader " + leader.GetText() + " is now dead.");
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Group leader " + leader.GetText() + " is now dead.");
                     }
 
                     botGroupFollowers.Remove(leader!);
@@ -502,7 +522,7 @@ namespace QuestingBots.BotLogic.HiveMind
                     {
                         if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
                         {
-                            Singleton<LoggingUtil>.Instance.LogWarning("Removing null follower for " + leader.GetText());
+                            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Removing null follower for " + leader.GetText());
                         }
 
                         deadBots.Add(follower!);
@@ -522,7 +542,7 @@ namespace QuestingBots.BotLogic.HiveMind
                     {
                         if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
                         {
-                            Singleton<LoggingUtil>.Instance.LogDebug("Follower " + follower.GetText() + " for " + leader.GetText() + " is now dead.");
+                            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Follower " + follower.GetText() + " for " + leader.GetText() + " is now dead.");
                         }
 
                         deadBots.Add(follower);

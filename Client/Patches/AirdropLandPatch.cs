@@ -1,8 +1,8 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using EFT.Airdrop;
 using EFT.SynchronizableObjects;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -23,7 +23,7 @@ namespace QuestingBots.Patches
         }
 
         [PatchPostfix]
-        protected static void PatchPostfix(AirdropSynchronizableObject ____syncObject)
+        protected static void PatchPostfix(ClientAirDrop __instance)
         {
             // Do not run this on Fika client machines
             if (!Helpers.RaidHelpers.IsHostRaid())
@@ -31,17 +31,19 @@ namespace QuestingBots.Patches
                 return;
             }
 
-            AddNavMeshObstacle(____syncObject);
+            var syncObject = __instance._syncObject;
+            if (syncObject == null || syncObject.CollisionCollider == null) return;
+            AddNavMeshObstacle(syncObject);
 
-            Vector3 airdropPosition = ____syncObject.transform.position;
-            Bounds airdropBounds = ____syncObject.CollisionCollider.bounds;
+            Vector3 airdropPosition = syncObject.transform.position;
+            Bounds airdropBounds = syncObject.CollisionCollider.bounds;
             Singleton<GameWorld>.Instance.GetComponent<Components.BotQuestBuilder>().StartAddAirdropChaserQuest(airdropPosition, airdropBounds);
         }
 
-        private static void AddNavMeshObstacle(AirdropSynchronizableObject ____syncObject)
+        private static void AddNavMeshObstacle(AirdropSynchronizableObject syncObject)
         {
-            NavMeshObstacle navMeshObstacle = ____syncObject.gameObject.GetOrAddComponent<NavMeshObstacle>();
-            navMeshObstacle.size = ____syncObject.CollisionCollider.bounds.size;
+            NavMeshObstacle navMeshObstacle = syncObject.gameObject.GetOrAddComponent<NavMeshObstacle>();
+            navMeshObstacle.size = syncObject.CollisionCollider.bounds.size;
             navMeshObstacle.carving = true;
         }
     }

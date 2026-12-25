@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using Comfort.Common;
 using EFT.Interactive;
 using QuestingBots.Utils;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace QuestingBots.Patches.Lighthouse
 {
@@ -19,10 +19,10 @@ namespace QuestingBots.Patches.Lighthouse
         }
 
         [PatchPostfix]
-        protected static void PatchPostfix(PhysicsTriggerHandler ____triggerHandler)
+        protected static void PatchPostfix(LighthouseTraderZone __instance)
         {
-            Components.LightkeeperIslandMonitor.LightkeeperTraderZoneColliderHandler = ____triggerHandler;
-            Singleton<LoggingUtil>.Instance.LogDebug("Found collider for the Lighthouse trader zone");
+            Components.LightkeeperIslandMonitor.LightkeeperTraderZoneColliderHandler = __instance._triggerHandler;
+            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Found collider for the Lighthouse trader zone");
         }
     }
 }

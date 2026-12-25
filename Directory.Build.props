@@ -4,10 +4,11 @@
 		<AssemblyTitle>QuestingBots</AssemblyTitle>
 		<Authors>DanW</Authors>
 		<Version>1.2.0</Version>
-		<SPTVersion>~4.1.0</SPTVersion>
+		<SPTVersion>5.0.0</SPTVersion>
+		<Spt5ServerRuntime Condition="'$(Spt5ServerRuntime)' == '' and '$(Spt5GameDir)' != ''">$(Spt5GameDir)/SPT_Runtime</Spt5ServerRuntime>
 		<SPTGUID>com.danw.questingbots</SPTGUID>
 		<GithubRepoPath>https://github.com/dwesterwick/QuestingBots</GithubRepoPath>
 		<RelativePathToRootSPTInstall>../../</RelativePathToRootSPTInstall>
-		<SPTServerDebugPath>D:\SPT\Escape from Tarkov Single Player\Source\Server\SPTarkov.Server\bin\Debug\net10.0</SPTServerDebugPath>
+
 	</PropertyGroup>
 </Project>

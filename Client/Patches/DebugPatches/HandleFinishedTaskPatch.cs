@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -6,7 +6,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Comfort.Common;
 using QuestingBots.Utils;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace QuestingBots.Patches.DebugPatches
 {
@@ -48,8 +48,8 @@ namespace QuestingBots.Patches.DebugPatches
         {
             if (task.IsFaulted)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Error found in HandleFinishedTask: " + task.Exception.Message);
-                Singleton<LoggingUtil>.Instance.LogError(task.Exception.StackTrace);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Error found in HandleFinishedTask: " + task.Exception.Message);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(task.Exception.StackTrace);
             }
         }
     }

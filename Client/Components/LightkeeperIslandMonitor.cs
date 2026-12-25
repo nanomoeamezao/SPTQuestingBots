@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using Comfort.Common;
 using EFT;
 using EFT.Interactive;
-using SPT.Custom.CustomAI;
 using QuestingBots.Controllers;
 using QuestingBots.Helpers;
 using UnityEngine;
@@ -16,6 +15,8 @@ namespace QuestingBots.Components
 {
     public class LightkeeperIslandMonitor : BehaviorExtensions.MonoBehaviourDelayedUpdate
     {
+        public LightkeeperIslandMonitor(IntPtr pointer) : base(pointer) { }
+
         public static PhysicsTriggerHandler LightkeeperTraderZoneColliderHandler { get; set; } = null!;
 
         private LocationData locationData = null!;
@@ -38,7 +39,7 @@ namespace QuestingBots.Components
 
             LighthouseTraderZone.OnPlayerAllowStatusChanged += playerAllowStatusChanged;
 
-            if (!Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled || !Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowZoneOutlines)
+            if (!QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled || !QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowZoneOutlines)
             {
                 return;
             }
@@ -70,15 +71,15 @@ namespace QuestingBots.Components
             }
         }
 
-        private static void playerAllowStatusChanged(string profileID, bool status)
+        private static void playerAllowStatusChanged(int raidId, bool status)
         {
             if (status == true)
             {
                 return;
             }
 
-            Player player = Singleton<GameWorld>.Instance.GetAlivePlayerByProfileID(profileID);
-            if (player.IsAI)
+            Player player = Singleton<GameWorld>.Instance.GetAlivePlayerByRaidID(raidId);
+            if (player == null || player.IsAI)
             {
                 return;
             }
@@ -94,7 +95,7 @@ namespace QuestingBots.Components
                 return;
             }
 
-            zryachiyAndFollowers.First().BotsGroup.AddEnemy(player, EBotEnemyCause.zryachiyLogic);
+            zryachiyAndFollowers.First().BotsGroup.SetHostility(player, BotHostilityStatus.Enemy, "Lightkeeper access revoked");
         }
 
         public bool ShouldPlayerBeFriendlyWithZryachiyAndFollowers(IPlayer iplayer)
@@ -115,7 +116,7 @@ namespace QuestingBots.Components
                 return LightkeeperTraderZoneColliderHandler.trigger.bounds.Contains(position);
             }
 
-            Singleton<LoggingUtil>.Instance.LogWarning("LightkeeperTraderZoneColliderHandler is null. Using alternative check for position being on the island.");
+            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("LightkeeperTraderZoneColliderHandler is null. Using alternative check for position being on the island.");
             return position.z > 325 && position.x > 183;
         }
 
@@ -162,9 +163,12 @@ namespace QuestingBots.Components
             bool isQuestOnIsland = locationData.IsPointOnLightkeeperIsland(assignmentPosition.Value);
             if (isQuestOnIsland)
             {
-                foreach (BotOwner member in bot.BotsGroup.GetAllMembers())
+                foreach (BotOwner member in bot.BotsGroup._members)
                 {
-                    botsWithQuestsOnIsland.Add(member);
+                    if (!botsWithQuestsOnIsland.Contains(member))
+                    {
+                        botsWithQuestsOnIsland.Add(member);
+                    }
                     formAlliancesWithZryachiyAndFollowers(member);
                 }
             }
@@ -187,7 +191,7 @@ namespace QuestingBots.Components
             {
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                 {
-                    Singleton<LoggingUtil>.Instance.LogInfo(player.GetText() + " has left Lightkeeper Island");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(player.GetText() + " has left Lightkeeper Island");
                 }
 
                 playersOnIsland.Remove(player);
@@ -207,7 +211,7 @@ namespace QuestingBots.Components
             {
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                 {
-                    Singleton<LoggingUtil>.Instance.LogInfo(player.GetText() + " has entered Lightkeeper Island");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(player.GetText() + " has entered Lightkeeper Island");
                 }
 
                 playersOnIsland.Add(player);
@@ -230,7 +234,7 @@ namespace QuestingBots.Components
 
                 if (!canSetAlliance(player, otherPlayer))
                 {
-                    Singleton<LoggingUtil>.Instance.LogWarning("Cannot force an alliance between a human player and Zryachiy or his followers");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Cannot force an alliance between a human player and Zryachiy or his followers");
                     continue;
                 }
 
@@ -258,37 +262,35 @@ namespace QuestingBots.Components
 
         private void revertAlliances(Player player, Player otherPlayer = null!)
         {
-            BotsGroup? playerGroup = player?.GetBotOwner()?.BotsGroup;
+            BotsGroup? playerGroup = player.GetBotOwner()?.BotsGroup;
             if (playerGroup == null)
             {
                 return;
             }
 
-            foreach (IPlayer ally in playerGroup.Allies.ToArray())
+            if (!originalAllies.TryGetValue(player, out var previousAllies) ||
+                !originalEnemies.TryGetValue(player, out var previousEnemies))
             {
-                if ((otherPlayer != null) && (ally?.Profile?.Id != otherPlayer.Profile.Id))
+                return;
+            }
+
+            foreach (IPlayer ally in playerGroup.Allies.Keys.ToArray())
+            {
+                if ((otherPlayer != null && ally.ProfileId != otherPlayer.ProfileId) ||
+                    previousAllies.Any(previous => previous.ProfileId == ally.ProfileId))
                 {
                     continue;
                 }
 
-                if (!originalAllies[player!].Contains(ally))
+                if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.BotHostilityChanges))
                 {
-                    if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.BotHostilityChanges))
-                    {
-                        Singleton<LoggingUtil>.Instance.LogDebug(player!.GetText() + "'s group is no longer allied with " + ally.GetText());
-                    }
-
-                    BotOwner allyOwner = ally.GetBotOwner();
-                    if (allyOwner != null)
-                    {
-                        playerGroup.RemoveAlly(allyOwner);
-                    }
-
-                    playerGroup.Allies.Remove(ally);
+                    ManagedSingleton<LoggingUtil>.Instance.LogDebug(player.GetText() + "'s group is no longer allied with " + ally.GetText());
                 }
+
+                playerGroup.SetHostility(ally, BotHostilityStatus.Neutral, "Questing Bots island alliance ended");
             }
 
-            foreach (IPlayer enemy in originalEnemies[player!])
+            foreach (IPlayer enemy in previousEnemies)
             {
                 if ((otherPlayer != null) && (enemy?.Profile?.Id != otherPlayer.Profile.Id))
                 {
@@ -299,10 +301,10 @@ namespace QuestingBots.Components
                 {
                     if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.BotHostilityChanges))
                     {
-                        Singleton<LoggingUtil>.Instance.LogDebug(player!.GetText() + "'s group has restored their hostility with " + enemy.GetText());
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug(player!.GetText() + "'s group has restored their hostility with " + enemy.GetText());
                     }
 
-                    playerGroup.AddEnemy(enemy, EBotEnemyCause.initCauseEnemy);
+                    playerGroup.SetHostility(enemy, BotHostilityStatus.Enemy, "Questing Bots island alliance ended");
                 }
             }
         }
@@ -315,7 +317,7 @@ namespace QuestingBots.Components
                 return;
             }
 
-            IPlayer[] allies = playerGroup.Allies.ToArray();
+            IPlayer[] allies = playerGroup.Allies.Keys.ToArray();
 
             if (originalAllies.ContainsKey(player))
             {

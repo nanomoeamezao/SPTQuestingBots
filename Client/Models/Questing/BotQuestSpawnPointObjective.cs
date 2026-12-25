@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -24,7 +24,7 @@ namespace QuestingBots.Models.Questing
 
         public override string ToString()
         {
-            if (SpawnPoint.HasValue)
+            if (SpawnPoint != null)
             {
                 return "Spawn Point " + (this.GetFirstStepPosition()?.ToString() ?? "???");
             }

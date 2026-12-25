@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -18,6 +18,8 @@ namespace QuestingBots.BotLogic
 {
     public class LogicLayerMonitor : MonoBehaviour
     {
+        public LogicLayerMonitor(IntPtr pointer) : base(pointer) { }
+
         public string LayerName { get; private set; } = null!;
 
         private BotOwner botOwner = null!;
@@ -105,8 +107,8 @@ namespace QuestingBots.BotLogic
             }
             catch (Exception ex)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Exception while checking if layer " + LayerName + " should be used for bot " + botOwner.GetText() + ": " + ex.Message);
-                Singleton<LoggingUtil>.Instance.LogError(ex.StackTrace);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Exception while checking if layer " + LayerName + " should be used for bot " + botOwner.GetText() + ": " + ex.Message);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(ex.StackTrace);
             }
 
             if (isRequested)
@@ -158,34 +160,8 @@ namespace QuestingBots.BotLogic
 
         public static ReadOnlyCollection<AICoreLayer<BotLogicDecision>> GetBrainLayersForBot(BotOwner botOwner)
         {
-            ReadOnlyCollection<AICoreLayer<BotLogicDecision>> emptyCollection = new ReadOnlyCollection<AICoreLayer<BotLogicDecision>>(new AICoreLayer<BotLogicDecision>[0]);
-
-            // This happens sometimes, and I don't know why
-            if (botOwner?.Brain?.BaseBrain == null)
-            {
-                Singleton<LoggingUtil>.Instance.LogError("Invalid base brain for bot " + botOwner.GetText());
-                return emptyCollection;
-            }
-
-            // Find the field that stores the list of brain layers assigned to the bot
-            Type aICoreStrategyClassType = typeof(AICoreStrategy<BotLogicDecision>);
-
-            FieldInfo layerListField = AccessTools.Field(aICoreStrategyClassType, "_activeLayers");
-            if (layerListField == null)
-            {
-                Singleton<LoggingUtil>.Instance.LogError("Could not find brain layer list in type " + aICoreStrategyClassType.FullName);
-                return emptyCollection;
-            }
-
-            // Get the list of brain layers for the bot
-            List<AICoreLayer<BotLogicDecision>> layerList = (List<AICoreLayer<BotLogicDecision>>)layerListField.GetValue(botOwner.Brain.BaseBrain);
-            if (layerList == null)
-            {
-                Singleton<LoggingUtil>.Instance.LogError("Could not retrieve brain layers for bot " + botOwner.GetText());
-                return emptyCollection;
-            }
-
-            return new ReadOnlyCollection<AICoreLayer<BotLogicDecision>>(layerList);
+            var layerList = botOwner?.Brain?.BaseBrain?._activeLayers;
+            return Array.AsReadOnly(layerList?.ToArray() ?? Array.Empty<AICoreLayer<BotLogicDecision>>());
         }
 
         public static IEnumerable<string> GetBrainLayerNamesForBot(BotOwner botOwner)
@@ -209,7 +185,7 @@ namespace QuestingBots.BotLogic
             // Check if multiple layers with the same name exist in the list
             if (matchingLayers.Count() > 1)
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Found multiple brain layers with the name \"" + layerName + "\". Returning the first match.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Found multiple brain layers with the name \"" + layerName + "\". Returning the first match.");
             }
 
             return matchingLayers.First();
@@ -221,7 +197,7 @@ namespace QuestingBots.BotLogic
             AICoreLayer<BotLogicDecision> brainLayer = GetBrainLayerForBot(botOwner, layerName);
             if (brainLayer == null)
             {
-                //Singleton<LoggingUtil>.Instance.LogWarning("Could not find brain layer with the name \"" + layerName + "\".");
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Could not find brain layer with the name \"" + layerName + "\".");
                 return false;
             }
 
@@ -239,28 +215,31 @@ namespace QuestingBots.BotLogic
             Assembly bigBrainAssembly = Assembly.GetAssembly(typeof(BrainManager));
             if (bigBrainAssembly == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Could get the BigBrain assembly");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Could get the BigBrain assembly");
                 return null!;
             }
 
             Type customLayerWrapperType = bigBrainAssembly.GetType(bigBrainCustomLayerWrapperTypeName, false);
             if (customLayerWrapperType == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Could not find CustomLayerWrapper type");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Could not find CustomLayerWrapper type");
                 return null!;
             }
 
             FieldInfo customLayerField = AccessTools.Field(customLayerWrapperType, "customLayer");
             if (customLayerField == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Could not find customLayer field");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Could not find customLayer field");
                 return null!;
             }
 
-            CustomLayer customLayer = (CustomLayer)customLayerField.GetValue(layer);
+            var cast = typeof(Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase)
+                .GetMethod("TryCast", Type.EmptyTypes)?.MakeGenericMethod(customLayerWrapperType);
+            object? wrapper = cast?.Invoke(layer, null);
+            CustomLayer? customLayer = wrapper == null ? null : customLayerField.GetValue(wrapper) as CustomLayer;
             if (layer == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Could not get CustomLayer");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Could not get CustomLayer");
                 return null!;
             }
 

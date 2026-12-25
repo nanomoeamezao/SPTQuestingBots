@@ -1,78 +1,79 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
+using Il2CppSystem.Threading.Tasks;
+using QuestingBots.BehaviorExtensions;
 using QuestingBots.Helpers;
 using QuestingBots.Utils;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System;
-using System.Collections.Generic;
-using System.Linq;
+using System.Collections;
 using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace QuestingBots.Patches.Spawning
 {
-    public class ActivateBotsByWavePatch : SpawnScenarioRunPatch
+    public class ActivateBotsByWavePatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
-            return typeof(BotsController).GetMethod(
-                nameof(BotsController.ActivateBotsByWave),
-                BindingFlags.Public | BindingFlags.Instance,
-                null,
-                new Type[] { typeof(SpawnWave) },
-                null);
+            return typeof(BotsController).GetMethod(nameof(BotsController.ActivateBotsByWave), new[] { typeof(SpawnWave) })!;
         }
 
         [PatchPrefix]
         protected static bool PatchPrefix(BotsController __instance, ref Task __result, SpawnWave wave)
         {
-            if (!RaidHelpers.ForcePScavs)
+            if (!RaidHelpers.ForcePScavs || wave.WildSpawnType is not (WildSpawnType.assault or WildSpawnType.assaultGroup))
             {
                 return true;
             }
 
-            if ((wave.WildSpawnType != WildSpawnType.assault) && (wave.WildSpawnType != WildSpawnType.assaultGroup))
+            GameWorld world = Singleton<GameWorld>.Instance;
+            if (world == null)
             {
                 return true;
             }
 
-            __result = DelayTaskUntilPScavGenerationFinishes(__instance, wave);
+            var completion = new TaskCompletionSource<Il2CppSystem.Object>();
+            __result = completion.Task;
+            world.StartManagedCoroutine(DelayUntilPScavsGenerated(__instance, wave, completion));
             return false;
         }
 
-        private static async Task DelayTaskUntilPScavGenerationFinishes(BotsController __instance, SpawnWave wave)
+        private static IEnumerator DelayUntilPScavsGenerated(BotsController controller, SpawnWave wave, TaskCompletionSource<Il2CppSystem.Object> completion)
         {
-            await WaitForPScavGeneration();
-            await __instance.ActivateBotsByWave(wave);
-        }
-    }
-
-    public abstract class SpawnScenarioRunPatch : ModulePatch
-    {
-        private const string DEBUG_MESSAGE = "Waiting for PScav generation to finish before allowing EFT to generate assault Scavs...";
-
-        protected static bool DebugMessageDisplayed = false;
-
-        protected static async Task WaitForPScavGeneration()
-        {
+            ManagedSingleton<LoggingUtil>.Instance.LogDebug("Waiting for player Scav profiles before spawning an EFT Scav wave");
             while (RaidHelpers.ForcePScavs)
             {
-                if (!DebugMessageDisplayed)
-                {
-                    Singleton<LoggingUtil>.Instance.LogDebug(DEBUG_MESSAGE);
-                    DebugMessageDisplayed = true;
-                }
-
-                await Task.Delay(10);
+                yield return null;
             }
 
-            if (DebugMessageDisplayed)
+            Task task;
+            try
             {
-                Singleton<LoggingUtil>.Instance.LogDebug(DEBUG_MESSAGE + "done.");
+                task = controller.ActivateBotsByWave(wave);
+            }
+            catch (Exception exception)
+            {
+                completion.TrySetException(new Il2CppSystem.InvalidOperationException(exception.Message));
+                yield break;
             }
 
-            DebugMessageDisplayed = false;
+            while (!task.IsCompleted)
+            {
+                yield return null;
+            }
+
+            if (task.IsFaulted)
+            {
+                completion.TrySetException(task.Exception);
+            }
+            else if (task.IsCanceled)
+            {
+                completion.TrySetCanceled();
+            }
+            else
+            {
+                completion.TrySetResult(null);
+            }
         }
     }
 }

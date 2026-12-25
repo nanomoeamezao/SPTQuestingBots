@@ -1,9 +1,9 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.Components.Spawning;
 using QuestingBots.Helpers;
 using QuestingBots.Utils;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -23,10 +23,12 @@ namespace QuestingBots.Patches
         }
 
         [PatchPrefix]
-        protected static bool PatchPrefix(ref bool __result, BotBoss __instance, BotOwner offer)
+        protected static bool PatchPrefix(ref bool __result, BotBoss __instance, IBotOwner offer)
         {
+            var candidate = offer?.TryCast<BotOwner>();
+            if (candidate == null) return true;
             // EFT sometimes instructs bots ask themselves to be followers of themselves. I guess they're really lonely, so we'll allow it.  
-            if (__instance.Owner.Profile.Id == offer.Profile.Id)
+            if (__instance.Owner.Profile.Id == candidate.Profile.Id)
             {
                 return true;
             }
@@ -40,7 +42,7 @@ namespace QuestingBots.Patches
             }
 
             IReadOnlyCollection<Profile> offerGroupMemberProfiles = emptyProfileCollection;
-            if (botGenerationManager.TryGetBotGroupFromAnyGenerator(offer, out botSpawnInfo))
+            if (botGenerationManager.TryGetBotGroupFromAnyGenerator(candidate, out botSpawnInfo))
             {
                 offerGroupMemberProfiles = botSpawnInfo.GetGeneratedProfiles();
             }
@@ -48,8 +50,8 @@ namespace QuestingBots.Patches
             /*Controllers.Singleton<LoggingUtil>.Instance.LogInfo(__instance.Owner.GetText() + "'s spawn group contains: " + string.Join(",", bossGroupMemberProfiles.Select(m => m.Nickname)));
             Controllers.Singleton<LoggingUtil>.Instance.LogInfo(offer.GetText() + "'s spawn group contains: " + string.Join(",", offerGroupMemberProfiles.Select(m => m.Nickname)));
 
-            List<BotOwner> bossGroupMembers = SPT.Custom.CustomAI.AiHelpers.GetAllMembers(__instance.Owner.BotsGroup);
-            List<BotOwner> offerGroupMembers = SPT.Custom.CustomAI.AiHelpers.GetAllMembers(offer.BotsGroup);
+            List<BotOwner> bossGroupMembers = __instance.Owner.BotsGroup.GetAllMembers();
+            List<BotOwner> offerGroupMembers = offer.BotsGroup.GetAllMembers();
             Controllers.Singleton<LoggingUtil>.Instance.LogInfo(__instance.Owner.GetText() + "'s group contains: " + string.Join(",", bossGroupMembers.Select(m => m.GetText())));
             Controllers.Singleton<LoggingUtil>.Instance.LogInfo(offer.GetText() + "'s group contains: " + string.Join(",", offerGroupMembers.Select(m => m.GetText())));*/
 
@@ -62,13 +64,13 @@ namespace QuestingBots.Patches
             // Allow the offer to join the boss's group if it spawned in that group
             foreach (Profile profile in bossGroupMemberProfiles)
             {
-                if (profile.Id == offer.Profile.Id)
+                if (profile.Id == candidate.Profile.Id)
                 {
                     return true;
                 }
             }
 
-            Singleton<LoggingUtil>.Instance.LogInfo("Preventing " + offer.GetText() + " from becoming a follower for " + __instance.Owner.GetText());
+            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Preventing " + candidate.GetText() + " from becoming a follower for " + __instance.Owner.GetText());
 
             __result = false;
             return false;

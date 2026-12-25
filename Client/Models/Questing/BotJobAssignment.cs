@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using EFT.Interactive;
 using QuestingBots.Components;
@@ -74,7 +74,7 @@ namespace QuestingBots.Models.Questing
 
             if (!TrySetNextObjectiveStep(true))
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Unable to set first step for " + bot.GetText() + " for " + ToString());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Unable to set first step for " + bot.GetText() + " for " + ToString());
             }
         }
 
@@ -156,7 +156,7 @@ namespace QuestingBots.Models.Questing
 
             if ((Status != EJobAssignmentStatus.Completed) && QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("Bot " + BotOwner.GetText() + " has completed " + ToString());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Bot " + BotOwner.GetText() + " has completed " + ToString());
             }
 
             Status = EJobAssignmentStatus.Completed;
@@ -166,7 +166,7 @@ namespace QuestingBots.Models.Questing
         {
             if (ObjectiveManager == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Cannot retrieve BotObjectiveManager for " + BotOwner.GetText());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot retrieve BotObjectiveManager for " + BotOwner.GetText());
                 return;
             }
 
@@ -180,19 +180,19 @@ namespace QuestingBots.Models.Questing
                 Components.BotObjectiveManager? followerObjectiveManager = follower.GetObjectiveManager();
                 if (followerObjectiveManager == null)
                 {
-                    Singleton<LoggingUtil>.Instance.LogError("Cannot retrieve BotObjectiveManager for follower " + follower.GetText());
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot retrieve BotObjectiveManager for follower " + follower.GetText());
                     continue;
                 }
 
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                 {
-                    Singleton<LoggingUtil>.Instance.LogDebug("Instructing follower " + follower.GetText() + " to complete quest step " + ToString() + "...");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Instructing follower " + follower.GetText() + " to complete quest step " + ToString() + "...");
                 }
 
                 BotJobAssignment? clonedAssignment = ObjectiveManager.CloneCurrentJobAssignment(follower);
                 if (clonedAssignment == null)
                 {
-                    Singleton<LoggingUtil>.Instance.LogError("Tried cloning a null assignment for follower " + follower.GetText());
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Tried cloning a null assignment for follower " + follower.GetText());
                     continue;
                 }
 
@@ -206,7 +206,7 @@ namespace QuestingBots.Models.Questing
 
             if ((Status != EJobAssignmentStatus.Failed) && QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("Bot " + BotOwner.GetText() + " has failed " + ToString());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Bot " + BotOwner.GetText() + " has failed " + ToString());
             }
 
             Status = EJobAssignmentStatus.Failed;
@@ -221,7 +221,7 @@ namespace QuestingBots.Models.Questing
         {
             if ((Status == EJobAssignmentStatus.Active) && QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("Bot " + BotOwner.GetText() + " is no longer doing " + ToString());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Bot " + BotOwner.GetText() + " is no longer doing " + ToString());
 
                 Status = EJobAssignmentStatus.Pending;
             }

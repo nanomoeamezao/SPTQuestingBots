@@ -9,7 +9,7 @@ namespace QuestingBots.BotLogic.HiveMind
 {
     public class BotHiveMindWantsToLootSensor : BotHiveMindAbstractSensor
     {
-        private static Dictionary<BotOwner, DateTime> botLastLootingTime = new Dictionary<BotOwner, DateTime>();
+        private readonly Dictionary<BotOwner, DateTime> botLastLootingTime = new();
 
         public BotHiveMindWantsToLootSensor() : base(false)
         {
@@ -24,6 +24,12 @@ namespace QuestingBots.BotLogic.HiveMind
             {
                 botLastLootingTime.Add(bot, DateTime.MinValue);
             }
+        }
+
+        internal override void UnregisterBot(BotOwner bot)
+        {
+            base.UnregisterBot(bot);
+            botLastLootingTime.Remove(bot);
         }
 
         public override void UpdateForBot(BotOwner bot, bool wantsToLoot)

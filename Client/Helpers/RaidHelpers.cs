@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using EFT.Game.Spawning;
 using QuestingBots.Patches;
@@ -15,18 +15,24 @@ namespace QuestingBots.Helpers
     {
         public static bool ForcePScavs { get; set; } = false;
 
-        public static bool IsScavRun => SPT.SinglePlayer.Utils.InRaid.RaidChangesUtil.IsScavRaid;
-        public static float OriginalEscapeTimeSeconds => SPT.SinglePlayer.Utils.InRaid.RaidChangesUtil.OriginalEscapeTimeSeconds;
-        public static float InitialRaidTimeFraction => SPT.SinglePlayer.Utils.InRaid.RaidChangesUtil.RaidTimeRemainingFraction;
-        public static float MinimumSurvivalTime => SPT.SinglePlayer.Utils.InRaid.RaidChangesUtil.NewSurvivalTimeSeconds;
+        private static GameTimer? Timer => Singleton<AbstractGame>.Instance?.GameTimer;
+
+        private static RaidSettings? RaidSettings => TarkovApplication.Exist(out var application) ? application.CurrentRaidSettings : null;
+
+        private static float SessionSeconds => Timer?.SessionTime is { HasValue: true } duration ? (float)duration.Value.TotalSeconds : 0f;
+
+        public static bool IsScavRun => RaidSettings?.IsScav == true;
+        public static float OriginalEscapeTimeSeconds => Math.Max(SessionSeconds, 60f * (RaidSettings?.SelectedLocation?.EscapeTimeLimit ?? 0));
+        public static float InitialRaidTimeFraction => OriginalEscapeTimeSeconds > 0 && SessionSeconds > 0 ? SessionSeconds / OriginalEscapeTimeSeconds : 1f;
+        public static float MinimumSurvivalTime => ManagedSingleton<ConfigUtil>.Instance.MinimumSurvivalSeconds;
 
         public static bool IsHostRaid() => Singleton<IBotGame>.Instantiated && Singleton<IBotGame>.Instance.BotsController?.IsEnable == true;
 
-        public static bool HasRaidStarted() => SPT.SinglePlayer.Utils.InRaid.RaidTimeUtil.HasRaidStarted();
-        public static float GetRemainingRaidTimeSeconds() => SPT.SinglePlayer.Utils.InRaid.RaidTimeUtil.GetRemainingRaidSeconds();
-        public static float GetRaidTimeRemainingFraction() => SPT.SinglePlayer.Utils.InRaid.RaidTimeUtil.GetRaidTimeRemainingFraction();
-        public static float GetRaidElapsedSeconds() => SPT.SinglePlayer.Utils.InRaid.RaidTimeUtil.GetElapsedRaidSeconds();
-        public static float GetSecondsSinceSpawning() => SPT.SinglePlayer.Utils.InRaid.RaidTimeUtil.GetSecondsSinceSpawning();
+        public static bool HasRaidStarted() => Timer?.Status == GameTimer.EGameTimerStatus.Started;
+        public static float GetRemainingRaidTimeSeconds() => Math.Max(0f, SessionSeconds - GetSecondsSinceSpawning());
+        public static float GetRaidTimeRemainingFraction() => OriginalEscapeTimeSeconds > 0 && SessionSeconds > 0 ? GetRemainingRaidTimeSeconds() / OriginalEscapeTimeSeconds : 1f;
+        public static float GetRaidElapsedSeconds() => Math.Max(0f, OriginalEscapeTimeSeconds - SessionSeconds) + GetSecondsSinceSpawning();
+        public static float GetSecondsSinceSpawning() => Timer is { StartDateTime.HasValue: true } timer ? (float)timer.GetPastTime().TotalSeconds : 0f;
 
         public static bool IsBeginningOfRaid() => GetRaidTimeRemainingFraction() > 0.98;
         public static bool MinimumSurvivalTimeExceeded() => GetRaidElapsedSeconds() >= MinimumSurvivalTime;
@@ -40,11 +46,13 @@ namespace QuestingBots.Helpers
                 throw new InvalidOperationException("Could not retrieve BotZonesLeaveController");
             }
 
-            DateTime gameDateTime = GetGameDateTime();
+            var gameDateTime = GetNativeGameDateTime();
             return botZonesLeaveController.IsDayByHour(gameDateTime);
         }
 
-        public static DateTime GetGameDateTime()
+        public static DateTime GetGameDateTime() => new(GetNativeGameDateTime().Ticks);
+
+        private static Il2CppSystem.DateTime GetNativeGameDateTime()
         {
             if (Singleton<GameWorld>.Instance?.GameDateTime == null)
             {
@@ -56,17 +64,17 @@ namespace QuestingBots.Helpers
 
         public static bool ShouldSpawnPScavByChance()
         {
-            if (Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.Enabled && Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.PScavs.Enabled)
+            if (QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.Enabled && QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.PScavs.Enabled)
             {
                 return ForcePScavs;
             }
 
-            if (!Singleton<ConfigUtil>.Instance.CurrentConfig.AdjustPScavChance.Enabled)
+            if (!QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.AdjustPScavChance.Enabled)
             {
                 return false;
             }
 
-            double[][] chanceVsTimeRemainingFraction = Singleton<ConfigUtil>.Instance.CurrentConfig.AdjustPScavChance.ChanceVsTimeRemainingFraction;
+            double[][] chanceVsTimeRemainingFraction = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.AdjustPScavChance.ChanceVsTimeRemainingFraction;
             float remainingRaidTimeFraction = GetRaidTimeRemainingFraction();
 
             double pScavChance = chanceVsTimeRemainingFraction.InterpolateForFirstCol(remainingRaidTimeFraction);

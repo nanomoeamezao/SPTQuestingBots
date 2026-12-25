@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.BotLogic.HiveMind;
 using QuestingBots.ExternalMods;
@@ -18,7 +18,7 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
     {
         public bool IsLooting { get; private set; } = false;
         public bool IsSearchingForLoot { get; private set; } = false;
-        public float NextLootCheckDelay { get; private set; } = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.BreakForLooting.MinTimeBetweenLootingChecks;
+        public float NextLootCheckDelay { get; private set; } = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.BreakForLooting.MinTimeBetweenLootingChecks;
 
         private AbstractLootFunction lootFunction = null!;
         private Stopwatch lootSearchTimer = new Stopwatch();
@@ -27,10 +27,10 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
         private bool hasFoundLoot = false;
 
         public TimeSpan TimeSinceBossLastLooted => DateTime.Now - BotHiveMindMonitor.GetLastLootingTimeForBoss(BotOwner);
-        public bool BossWillAllowLootingByTime => TimeSinceBossLastLooted.TotalSeconds > Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.BreakForLooting.MinTimeBetweenFollowerLootingChecks;
-        public bool BossWillAllowLootingByDistance => BotHiveMindMonitor.GetDistanceToGroupLeader(BotOwner) <= Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.BreakForLooting.MaxDistanceFromBoss;
+        public bool BossWillAllowLootingByTime => TimeSinceBossLastLooted.TotalSeconds > QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.BreakForLooting.MinTimeBetweenFollowerLootingChecks;
+        public bool BossWillAllowLootingByDistance => BotHiveMindMonitor.GetDistanceToGroupLeader(BotOwner) <= QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.BreakForLooting.MaxDistanceFromBoss;
         public bool BossWillAllowLooting => (BossWillAllowLootingByTime && ShouldCheckForLoot()) || (BossWillAllowLootingByDistance && IsLooting);
-        public bool IsForcedToSearchForLoot => forcedLootSearchTimer.IsRunning && (forcedLootSearchTimer.ElapsedMilliseconds < 1000 * Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.BreakForLooting.MaxLootScanTime);
+        public bool IsForcedToSearchForLoot => forcedLootSearchTimer.IsRunning && (forcedLootSearchTimer.ElapsedMilliseconds < 1000 * QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.BreakForLooting.MaxLootScanTime);
 
         public BotLootingMonitor(BotOwner _botOwner) : base(_botOwner) { }
 
@@ -49,15 +49,19 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
 
         public bool TryForceBotToScanLoot()
         {
-            forcedLootSearchTimer.Restart();
+            if (!lootFunction.TryForceBotToScanLoot())
+            {
+                return false;
+            }
 
-            return lootFunction.TryForceBotToScanLoot();
+            forcedLootSearchTimer.Restart();
+            return true;
         }
 
         public bool ShouldCheckForLoot() => ShouldCheckForLoot(NextLootCheckDelay);
         public bool ShouldCheckForLoot(float minTimeBetweenLooting)
         {
-            if (!Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.BreakForLooting.Enabled)
+            if (!QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.BreakForLooting.Enabled)
             {
                 return false;
             }
@@ -68,14 +72,14 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
                 return false;
             }
 
-            NextLootCheckDelay = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.BreakForLooting.MinTimeBetweenLootingChecks;
+            NextLootCheckDelay = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.BreakForLooting.MinTimeBetweenLootingChecks;
 
             if (!allowedToCheckForLoot(minTimeBetweenLooting))
             {
                 if (wasLooting || hasFoundLoot)
                 {
                     lootFunction.ResetMonitoredLayerCanUseTimer();
-                    //Singleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " is done looting (Loot searching time: " + (lootSearchTimer.ElapsedMilliseconds / 1000.0) + ").");
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " is done looting (Loot searching time: " + (lootSearchTimer.ElapsedMilliseconds / 1000.0) + ").");
                 }
 
                 lootSearchTimer.Reset();
@@ -88,10 +92,10 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
             {
                 if (!hasFoundLoot && QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                 {
-                    Singleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " has found loot");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " has found loot");
                 }
 
-                NextLootCheckDelay = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.BreakForLooting.MinTimeBetweenLootingEvents;
+                NextLootCheckDelay = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.BreakForLooting.MinTimeBetweenLootingEvents;
                 lootSearchTimer.Reset();
                 hasFoundLoot = true;
                 wasLooting = true;
@@ -100,7 +104,7 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
             {
                 if (!wasLooting)
                 {
-                    //Singleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " is searching for loot...");
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " is searching for loot...");
                 }
 
                 if (IsSearchingForLoot)
@@ -124,7 +128,7 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
             }
 
             // Check if the bot has spent too much time scanning for loot
-            bool maxLootScanTimeExceeded = lootSearchTimer.ElapsedMilliseconds > 1000 * Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.BreakForLooting.MaxLootScanTime;
+            bool maxLootScanTimeExceeded = lootSearchTimer.ElapsedMilliseconds > 1000 * QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.BreakForLooting.MaxLootScanTime;
             if (maxLootScanTimeExceeded)
             {
                 return false;

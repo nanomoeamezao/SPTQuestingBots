@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.Helpers;
 using QuestingBots.Utils;
@@ -61,11 +61,11 @@ namespace QuestingBots.BotLogic.Recovery
             {
                 if (!wasStuck)
                 {
-                    Singleton<LoggingUtil>.Instance.LogWarning(BotOwner.GetText() + " got stuck while seeking cover");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning(BotOwner.GetText() + " got stuck while seeking cover");
                 }
                 wasStuck = true;
 
-                ObjectiveManager.PauseRequest = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.FollowerBreakTime;
+                ObjectiveManager.PauseRequest = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.FollowerBreakTime;
                 restartStuckTimer();
             }
             else

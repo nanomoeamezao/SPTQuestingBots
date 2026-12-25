@@ -1,14 +1,15 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using Newtonsoft.Json;
 using QuestingBots.Helpers;
 using System;
 using System.IO;
+using SPTushonka.Common.Http;
 
 namespace QuestingBots.Utils
 {
     internal class LoggingUtil
     {
-        public const string MOD_RELATIVE_PATH = "/BepInEx/plugins/QuestingBots";
+        internal static string PluginDirectory => Path.Combine(BepInEx.Paths.PluginPath, ModInfo.MODNAME);
 
         private BepInEx.Logging.ManualLogSource _logger;
 
@@ -28,7 +29,7 @@ namespace QuestingBots.Utils
 
         private string GetLoggingPath()
         {
-            string path = AppDomain.CurrentDomain.BaseDirectory + MOD_RELATIVE_PATH + "/log/";
+            string path = Path.Combine(PluginDirectory, "log") + Path.DirectorySeparatorChar;
             LogInfo("Logging path: " + path);
 
             return path;
@@ -41,7 +42,7 @@ namespace QuestingBots.Utils
 
         public void LogDebug(string message)
         {
-            if (!Singleton<ConfigUtil>.Instance.CurrentConfig.IsDebugEnabled())
+            if (!QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.IsDebugEnabled())
             {
                 return;
             }
@@ -67,34 +68,34 @@ namespace QuestingBots.Utils
         public void LogDebugToServerConsole(string message)
         {
             LogDebug(message);
-            SPT.Common.Utils.ServerLog.Debug(ModInfo.MODNAME, message);
+            ServerLog.Log(ModInfo.MODNAME, message, ServerLog.Debug);
         }
 
         public void LogInfoToServerConsole(string message)
         {
             LogInfo(message);
-            SPT.Common.Utils.ServerLog.Info(ModInfo.MODNAME, message);
+            ServerLog.Log(ModInfo.MODNAME, message, ServerLog.Information);
         }
 
         public void LogWarningToServerConsole(string message)
         {
             LogWarning(message);
-            SPT.Common.Utils.ServerLog.Warn(ModInfo.MODNAME, message);
+            ServerLog.Log(ModInfo.MODNAME, message, ServerLog.Warning);
         }
 
         public void LogErrorToServerConsole(string message)
         {
             LogError(message);
-            SPT.Common.Utils.ServerLog.Error(ModInfo.MODNAME, message);
+            ServerLog.Log(ModInfo.MODNAME, message, ServerLog.Error);
         }
 
         public void CreateLogFile(string logName, string filename, string content)
         {
             try
             {
-                if (!Directory.Exists(Singleton<LoggingUtil>.Instance.LoggingPath))
+                if (!Directory.Exists(QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LoggingPath))
                 {
-                    Directory.CreateDirectory(Singleton<LoggingUtil>.Instance.LoggingPath);
+                    Directory.CreateDirectory(QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LoggingPath);
                 }
 
                 File.WriteAllText(filename, content);
@@ -115,9 +116,9 @@ namespace QuestingBots.Utils
             {
                 string content = JsonConvert.SerializeObject(location, Formatting.Indented);
 
-                if (!Directory.Exists(Singleton<LoggingUtil>.Instance.LoggingPath))
+                if (!Directory.Exists(QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LoggingPath))
                 {
-                    Directory.CreateDirectory(Singleton<LoggingUtil>.Instance.LoggingPath);
+                    Directory.CreateDirectory(QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LoggingPath);
                 }
 
                 if (File.Exists(filename))

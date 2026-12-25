@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using HarmonyLib;
 using QuestingBots.Components;
@@ -22,7 +22,6 @@ namespace QuestingBots.BehaviorExtensions
 
         protected bool CanSprint { get; set; } = true;
 
-        private static FieldInfo botZoneField = null!;
         private Stopwatch botIsStuckTimer = new Stopwatch();
         private Stopwatch botNotGroundedTimer = new Stopwatch();
         private Stopwatch timeSinceLastJumpTimer = Stopwatch.StartNew();
@@ -39,10 +38,6 @@ namespace QuestingBots.BehaviorExtensions
 
         public GoToPositionAbstractAction(BotOwner _BotOwner, int delayInterval) : base(_BotOwner, delayInterval)
         {
-            if (botZoneField == null)
-            {
-                botZoneField = AccessTools.Field(typeof(BotsGroup), "<BotZone>k__BackingField");
-            }
         }
 
         public GoToPositionAbstractAction(BotOwner _BotOwner) : this(_BotOwner, updateInterval)
@@ -72,12 +67,12 @@ namespace QuestingBots.BehaviorExtensions
             updateBotZoneForGroup();
 
             //DropLocalAvoidanceOffset();
-            BotOwner.PatrollingData.Unpause();
+            BotOwner.ResumePatrolIfReady();
         }
 
         protected void DropLocalAvoidanceOffset()
         {
-            if (Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotPathing.EFTLocalAvoidance.AllowForQuestingBots)
+            if (QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotPathing.EFTLocalAvoidance.AllowForQuestingBots)
             {
                 BotOwner.Mover.LocalAvoidance.DropOffset();
             }
@@ -137,7 +132,7 @@ namespace QuestingBots.BehaviorExtensions
             if (!loggedBrainLayerError || (TimeSinceLastBrainLayerMessage >= BRAIN_LAYER_ERROR_MESSAGE_INTERVAL))
             {
                 string activeBrainLayer = BotOwner.Brain.ActiveLayerName() ?? "[NULL]";
-                Singleton<LoggingUtil>.Instance.LogError("Cannot recalculate path for " + BotOwner.GetText() + " because the active brain layer is not a Questing Bots layer. This is normally caused by an exception in the update logic of another layer. Active layer name: " + activeBrainLayer);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot recalculate path for " + BotOwner.GetText() + " because the active brain layer is not a Questing Bots layer. This is normally caused by an exception in the update logic of another layer. Active layer name: " + activeBrainLayer);
 
                 loggedBrainLayerError = true;
                 timeSinceLastBrainLayerMessageTimer.Restart();
@@ -182,7 +177,7 @@ namespace QuestingBots.BehaviorExtensions
 
         protected bool checkIfBotIsStuck()
         {
-            return checkIfBotIsStuck(Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.Time, true);
+            return checkIfBotIsStuck(QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.Time, true);
         }
 
         protected bool checkIfBotIsStuck(float maximumStuckTime, bool drawPath)
@@ -192,7 +187,7 @@ namespace QuestingBots.BehaviorExtensions
             // If the bot hasn't moved enough within a certain time while this layer is active, assume the bot is stuck
             if (StuckTime > maximumStuckTime)
             {
-                if (drawPath && Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled && Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowFailedPaths)
+                if (drawPath && QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled && QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowFailedPaths)
                 {
                     drawBotPath(Color.red);
                 }
@@ -210,11 +205,11 @@ namespace QuestingBots.BehaviorExtensions
             Vector3[]? botPath = BotOwner.Mover?.GetCurrentPath();
             if (botPath == null)
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Cannot draw null path for " + BotOwner.GetText());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Cannot draw null path for " + BotOwner.GetText());
                 return;
             }
 
-            //Singleton<LoggingUtil>.Instance.LogInfo("Drawing " + botPath.CalculatePathLength() + "m path with " + botPath.Length + " corners for " + BotOwner.GetText());
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Drawing " + botPath.CalculatePathLength() + "m path with " + botPath.Length + " corners for " + BotOwner.GetText());
 
             // The visual representation of the bot's path needs to be offset vertically so it's raised above the ground
             List<Vector3> adjustedPathCorners = new List<Vector3>();
@@ -233,7 +228,7 @@ namespace QuestingBots.BehaviorExtensions
         {
             if (!ObjectiveManager.Position.HasValue)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Cannot outline null position for bot " + BotOwner.GetText());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot outline null position for bot " + BotOwner.GetText());
                 return;
             }
 
@@ -242,7 +237,7 @@ namespace QuestingBots.BehaviorExtensions
 
         protected void updateBotZoneForGroup(bool allowForFollowers = false)
         {
-            if (!Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotZoneUpdates.UpdateBotZoneAfterStopping)
+            if (!QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotZoneUpdates.UpdateBotZoneAfterStopping)
             {
                 return;
             }
@@ -250,7 +245,7 @@ namespace QuestingBots.BehaviorExtensions
             BotSpawner botSpawnerClass = Singleton<IBotGame>.Instance.BotsController.BotSpawner;
             BotZone closestBotZone = botSpawnerClass.GetClosestZone(BotOwner.Position, out float dist);
 
-            if (BotOwner.BotsGroup.BotZone == closestBotZone)
+            if (BotOwner.BotsGroup.BotZone?.Pointer == closestBotZone?.Pointer)
             {
                 return;
             }
@@ -263,7 +258,7 @@ namespace QuestingBots.BehaviorExtensions
 
             //Controllers.Singleton<LoggingUtil>.Instance.LogWarning("Changing BotZone for group containing " + BotOwner.GetText() + " from " + BotOwner.BotsGroup.BotZone.ShortName + " to " + closestBotZone.ShortName + "...");
 
-            botZoneField.SetValue(BotOwner.BotsGroup, closestBotZone);
+            BotOwner.BotsGroup._BotZone_k__BackingField = closestBotZone;
             BotOwner.PatrollingData.PointChooser.ShallChangeWay(true);
         }
 
@@ -284,7 +279,7 @@ namespace QuestingBots.BehaviorExtensions
 
             // Check if the bot has moved enough
             float distanceFromLastUpdate = Vector3.Distance(lastBotPosition.Value, BotOwner.Position);
-            if (distanceFromLastUpdate > Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.Distance)
+            if (distanceFromLastUpdate > QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.Distance)
             {
                 lastBotPosition = BotOwner.Position;
                 restartStuckTimer();
@@ -293,12 +288,12 @@ namespace QuestingBots.BehaviorExtensions
 
         private void tryToGetUnstuck()
         {
-            if (!Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.StuckBotRemedies.Enabled)
+            if (!QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.StuckBotRemedies.Enabled)
             {
                 return;
             }
 
-            if (StuckTime >= Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.StuckBotRemedies.MinTimeBeforeNavMeshSnapping)
+            if (StuckTime >= QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.StuckBotRemedies.MinTimeBeforeNavMeshSnapping)
             {
                 ObjectiveManager.MightBeStuck = true;
             }
@@ -306,8 +301,8 @@ namespace QuestingBots.BehaviorExtensions
             // Try jumping
             if
             (
-                (StuckTime >= Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.StuckBotRemedies.MinTimeBeforeJumping)
-                && (TimeSinceLastJump > Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.StuckBotRemedies.JumpDebounceTime)
+                (StuckTime >= QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.StuckBotRemedies.MinTimeBeforeJumping)
+                && (TimeSinceLastJump > QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.StuckBotRemedies.JumpDebounceTime)
             )
             {
                 if (!canUseStuckRemedies())
@@ -315,7 +310,7 @@ namespace QuestingBots.BehaviorExtensions
                     return;
                 }
 
-                Singleton<LoggingUtil>.Instance.LogWarning(BotOwner.GetText() + " is stuck. Trying to jump...");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning(BotOwner.GetText() + " is stuck. Trying to jump...");
 
                 BotOwner.Mover.Stop();
                 BotOwner.Mover.SetPose(1f);
@@ -326,8 +321,8 @@ namespace QuestingBots.BehaviorExtensions
             // Try vaulting
             if
             (
-                (StuckTime >= Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.StuckBotRemedies.MinTimeBeforeVaulting)
-                && (TimeSinceLastVault > Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.StuckBotRemedies.VaultDebounceTime)
+                (StuckTime >= QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.StuckBotRemedies.MinTimeBeforeVaulting)
+                && (TimeSinceLastVault > QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.StuckBotRemedies.VaultDebounceTime)
             )
             {
                 if (!canUseStuckRemedies())
@@ -335,7 +330,7 @@ namespace QuestingBots.BehaviorExtensions
                     return;
                 }
 
-                Singleton<LoggingUtil>.Instance.LogWarning(BotOwner.GetText() + " is stuck. Trying to vault...");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning(BotOwner.GetText() + " is stuck. Trying to vault...");
 
                 //DelaySprint(5);
                 BotOwner.Mover.Stop();
@@ -347,7 +342,7 @@ namespace QuestingBots.BehaviorExtensions
 
         private bool canUseStuckRemedies()
         {
-            //Singleton<LoggingUtil>.Instance.LogWarning(BotOwner.GetText() + " was stuck for " + StuckTime + "s.");
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning(BotOwner.GetText() + " was stuck for " + StuckTime + "s.");
 
             if (BotOwner.GetPlayer.MovementContext.IsGrounded)
             {
@@ -355,17 +350,17 @@ namespace QuestingBots.BehaviorExtensions
                 return true;
             }
 
-            float minTimeBeforeJumping = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.StuckBotRemedies.MinTimeBeforeJumping;
+            float minTimeBeforeJumping = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.StuckBotRemedies.MinTimeBeforeJumping;
             float maxTimeToBlockCountermeasures = (minTimeBeforeJumping * 1) - (updateInterval * 2);
             if (NotGroundedTime > maxTimeToBlockCountermeasures)
             {
-                Singleton<LoggingUtil>.Instance.LogWarning(BotOwner.GetText() + " is stuck and not grounded; allowing countermeasures anyway");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning(BotOwner.GetText() + " is stuck and not grounded; allowing countermeasures anyway");
                 return true;
             }
 
             if (NotGroundedTime < updateInterval * 1.5)
             {
-                Singleton<LoggingUtil>.Instance.LogWarning(BotOwner.GetText() + " is stuck, but countermeasures are unavailable until its grounded");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning(BotOwner.GetText() + " is stuck, but countermeasures are unavailable until its grounded");
             }
             return false;
         }

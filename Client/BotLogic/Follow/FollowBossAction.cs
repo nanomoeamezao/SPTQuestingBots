@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -51,7 +51,7 @@ namespace QuestingBots.BotLogic.Follow
             CanSprint = HiveMind.BotHiveMindMonitor.GetValueForBot(HiveMind.BotHiveMindSensorType.CanSprintToObjective, boss);
             CanSprint &= IsAllowedToSprint();
 
-            float allowedVariation = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.TargetPositionVariationAllowed;
+            float allowedVariation = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.TargetPositionVariationAllowed;
             RecalculatePath(boss.Position, allowedVariation, 0.5f, false, out Models.Pathing.BotPathUpdateNeededReason updateReason);
 
             // Check if the bot is unable to reach its boss. If so, fall back to the default EFT layer for a bit. 
@@ -60,11 +60,11 @@ namespace QuestingBots.BotLogic.Follow
                 if (!wasStuck)
                 {
                     ObjectiveManager.StuckCount++;
-                    Singleton<LoggingUtil>.Instance.LogWarning("Follower " + BotOwner.GetText() + " is stuck and will take a break from following.");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Follower " + BotOwner.GetText() + " is stuck and will take a break from following.");
                 }
                 wasStuck = true;
 
-                ObjectiveManager.PauseRequest = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.FollowerBreakTime;
+                ObjectiveManager.PauseRequest = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.FollowerBreakTime;
                 restartStuckTimer();
             }
             else

@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -36,7 +36,7 @@ namespace QuestingBots.Utils.Benchmarking
         {
             if (BenchmarkService.ShowDebugMessages)
             {
-                Singleton<LoggingUtil>.Instance.LogDebug($"Running benchmark for {Method.Name}...");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug($"Running benchmark for {Method.Name}...");
             }
 
             Status = BenchmarkStatus.Running;
@@ -52,7 +52,7 @@ namespace QuestingBots.Utils.Benchmarking
 
             if (BenchmarkService.ShowDebugMessages)
             {
-                Singleton<LoggingUtil>.Instance.LogDebug($"Running benchmark for {Method.Name}...done.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug($"Running benchmark for {Method.Name}...done.");
             }
         }
 
@@ -69,7 +69,7 @@ namespace QuestingBots.Utils.Benchmarking
 
             if (BenchmarkService.ShowDebugMessages)
             {
-                Singleton<LoggingUtil>.Instance.LogWarning($"Running benchmark for {Method.Name}...aborted!");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning($"Running benchmark for {Method.Name}...aborted!");
             }
         }
 
@@ -87,7 +87,7 @@ namespace QuestingBots.Utils.Benchmarking
 
             if (BenchmarkService.ShowDebugMessages)
             {
-                Singleton<LoggingUtil>.Instance.LogDebug($"Result for {Method.Name}: Time = {result.GetElapsedMilliseconds()} ms. Allocation = {result.MemoryAllocated} bytes");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug($"Result for {Method.Name}: Time = {result.GetElapsedMilliseconds()} ms. Allocation = {result.MemoryAllocated} bytes");
             }
 
             return result;

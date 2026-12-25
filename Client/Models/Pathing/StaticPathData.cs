@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -169,7 +169,9 @@ namespace QuestingBots.Models.Pathing
         protected void SetCorners(Vector3[] corners)
         {
             Corners = corners;
-            PathLength = Corners.CalculatePathLength();
+            PathLength = 0;
+            for (int i = 1; i < corners.Length; i++)
+                PathLength += Vector3.Distance(corners[i - 1], corners[i]);
             LastSetTime = Time.time;
         }
     }

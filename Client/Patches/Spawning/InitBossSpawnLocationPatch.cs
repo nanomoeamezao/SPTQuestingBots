@@ -1,7 +1,7 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.Utils;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -19,7 +19,7 @@ namespace QuestingBots.Patches.Spawning
         }
 
         [PatchPostfix]
-        protected static void PatchPostfix(BossLocationSpawn[] bossWaves, Action<BossLocationSpawn> spawnBossAction)
+        protected static void PatchPostfix(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<BossLocationSpawn> bossWaves)
         {
             foreach (BossLocationSpawn bossWave in bossWaves)
             {
@@ -34,7 +34,7 @@ namespace QuestingBots.Patches.Spawning
                 {
                     if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
                     {
-                        Singleton<LoggingUtil>.Instance.LogInfo("Ignoring " + bossWave.BossName + " boss wave. Trigger type: " + bossWave.TriggerType.ToString());
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Ignoring " + bossWave.BossName + " boss wave. Trigger type: " + bossWave.TriggerType.ToString());
                     }
 
                     continue;
@@ -42,14 +42,14 @@ namespace QuestingBots.Patches.Spawning
 
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
                 {
-                    Singleton<LoggingUtil>.Instance.LogInfo("Spawn time for boss wave for " + bossWave.BossName + " is " + bossWave.Time);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Spawn time for boss wave for " + bossWave.BossName + " is " + bossWave.Time);
                 }
 
                 // EFT enables Cultist boss waves during daytime raids even though they'll never spawn. For now, ignore them.
                 // TO DO: Check if they'll actually spawn based on time of day (which EFT SHOULD be doing anyway...)
                 if ((bossWave.BossType == WildSpawnType.sectantPriest) || (bossWave.BossType == WildSpawnType.sectantWarrior))
                 {
-                    Singleton<LoggingUtil>.Instance.LogWarning("sectantPriest boss waves with initial PMC spawning may cause some bosses to spawn late.");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("sectantPriest boss waves with initial PMC spawning may cause some bosses to spawn late.");
                     continue;
                 }
 
@@ -67,7 +67,7 @@ namespace QuestingBots.Patches.Spawning
 
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("Total inital bosses and followers " + Controllers.BotRegistrationManager.ZeroWaveTotalBotCount);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Total inital bosses and followers " + Controllers.BotRegistrationManager.ZeroWaveTotalBotCount);
             }
         }
     }

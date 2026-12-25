@@ -1,10 +1,10 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT.Communications;
 using EFT.UI;
 using QuestingBots.ExternalMods;
 using QuestingBots.Helpers;
 using QuestingBots.Utils;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -36,7 +36,7 @@ namespace QuestingBots.Patches
             if (!_displayedFikaWarning && fikaInstalledWithoutSyncPlugin())
             {
                 string message = "You must use " + ExternalModHandler.QuestingBotsFikaSyncModInfo.Name + " when using Fika or network operations may not work correctly!";
-                Singleton<LoggingUtil>.Instance.LogErrorToServerConsole(message);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogErrorToServerConsole(message);
 
                 message = "Missing Questing Bots Fika sync plugin";
                 NotificationManager.DisplayWarningNotification(message, EFT.Communications.ENotificationDurationType.Long);
@@ -53,7 +53,7 @@ namespace QuestingBots.Patches
             }
 
             // This is only an issue when using the Queting Bots spawning system
-            if (!Singleton<ConfigUtil>.Instance.CurrentConfig.Enabled || !Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.Enabled)
+            if (!QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Enabled || !QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.Enabled)
             {
                 return false;
             }
@@ -71,7 +71,7 @@ namespace QuestingBots.Patches
         {
             string profileWarningMessage = "Using nVidia Reflex may result in long raid loading times";
             NotificationManager.DisplayWarningNotification(profileWarningMessage, EFT.Communications.ENotificationDurationType.Long);
-            Singleton<LoggingUtil>.Instance.LogWarningToServerConsole(profileWarningMessage);
+            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarningToServerConsole(profileWarningMessage);
 
             _displayedReflexWarning = true;
         }

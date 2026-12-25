@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.ExternalMods.Interop;
 using QuestingBots.Helpers;
@@ -29,13 +29,13 @@ namespace QuestingBots.ExternalMods.Functions.Extract
         {
             if (!tryExtractSingleBot(BotOwner))
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Cannot instruct " + BotOwner.GetText() + " to extract. SAIN Interop not initialized properly or is outdated.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Cannot instruct " + BotOwner.GetText() + " to extract. SAIN Interop not initialized properly or is outdated.");
                 return false;
             }
 
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
             {
-                Singleton<LoggingUtil>.Instance.LogDebug("Instructing " + BotOwner.GetText() + " to extract now");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Instructing " + BotOwner.GetText() + " to extract now");
             }
 
             foreach (BotOwner follower in BotLogic.HiveMind.BotHiveMindMonitor.GetGroupFollowers(BotOwner))
@@ -47,24 +47,24 @@ namespace QuestingBots.ExternalMods.Functions.Extract
 
                 if (!tryExtractSingleBot(follower))
                 {
-                    Singleton<LoggingUtil>.Instance.LogWarning("Could not instruct follower " + follower.GetText() + " to extract now. SAIN Interop not initialized properly or is outdated.");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Could not instruct follower " + follower.GetText() + " to extract now. SAIN Interop not initialized properly or is outdated.");
                     continue;
                 }
 
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                 {
-                    Singleton<LoggingUtil>.Instance.LogDebug("Instructing follower " + follower.GetText() + " to extract now");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Instructing follower " + follower.GetText() + " to extract now");
                 }
 
                 if (!trySetExfilForBot(follower))
                 {
-                    Singleton<LoggingUtil>.Instance.LogWarning("Could not find an extract for " + follower.GetText());
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Could not find an extract for " + follower.GetText());
                 }
             }
 
             if (!trySetExfilForBot(BotOwner))
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Could not find an extract for " + BotOwner.GetText());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Could not find an extract for " + BotOwner.GetText());
                 return false;
             }
 

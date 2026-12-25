@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.BotLogic.BotMonitor;
 using QuestingBots.Helpers;
@@ -25,7 +25,6 @@ namespace QuestingBots.BotLogic.Objective
         {
             base.Start();
 
-            BotOwner.PatrollingData.Pause();
             BotOwner.Mover.Stop();
 
             StartActionElapsedTime();
@@ -37,14 +36,13 @@ namespace QuestingBots.BotLogic.Objective
         {
             base.Stop();
 
-            BotOwner.PatrollingData.Unpause();
 
             PauseActionElapsedTime();
         }
 
         public override void Update(DrakiaXYZ.BigBrain.Brains.CustomLayer.ActionData data)
         {
-            UpdateBaseAction(data);
+            UpdateBaseAction();
 
             // Don't allow expensive parts of this behavior to run too often
             if (!canUpdate())
@@ -78,7 +76,7 @@ namespace QuestingBots.BotLogic.Objective
                 if (!wasStuck)
                 {
                     ObjectiveManager.StuckCount++;
-                    Singleton<LoggingUtil>.Instance.LogWarning("Bot " + BotOwner.GetText() + " is stuck and will get a new objective.");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Bot " + BotOwner.GetText() + " is stuck and will get a new objective.");
                 }
                 wasStuck = true;
 

@@ -1,24 +1,14 @@
-﻿using EFT.Quests;
-using Newtonsoft.Json;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using EFT.Quests;
 
 namespace QuestingBots.Models.Questing
 {
-    public class SptRawQuestClass : QuestTemplate
+    public sealed class SptRawQuestClass(QuestTemplate template, string sptQuestName)
     {
-        [JsonProperty("QuestName")]
-        public string SptQuestName = string.Empty;
-
-        public SptRawQuestClass() : base()
-        {
-
-        }
-
-        public SptRawQuestClass(string id) : base(id)
-        {
-
-        }
+        public string Id => template.Id;
+        public string Name => template.Name;
+        public string SptQuestName { get; } = sptQuestName;
+        public int Level => template.Level;
+        public QuestTemplate.EQuestType QuestType => template.QuestType;
+        public ConditionsDict Conditions => template.Conditions;
     }
 }

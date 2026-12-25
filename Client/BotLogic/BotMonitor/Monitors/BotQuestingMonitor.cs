@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.BotLogic.HiveMind;
 using QuestingBots.Configuration;
@@ -33,8 +33,8 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
         
         private Stopwatch followersTooFarTimer = new Stopwatch();
 
-        public bool NeedToRegroupWithFollowers => followersTooFarTimer.ElapsedMilliseconds > Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.MaxWaitTime * 1000;
-        public bool StuckTooManyTimes => (ObjectiveManager != null) && (ObjectiveManager.StuckCount >= Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.MaxCount);
+        public bool NeedToRegroupWithFollowers => followersTooFarTimer.ElapsedMilliseconds > QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.MaxWaitTime * 1000;
+        public bool StuckTooManyTimes => (ObjectiveManager != null) && (ObjectiveManager.StuckCount >= QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.MaxCount);
 
         public BotQuestingMonitor(BotOwner _botOwner) : base(_botOwner) { }
 
@@ -69,7 +69,7 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
 
             if (ObjectiveManager.IsQuestingAllowed && StuckTooManyTimes)
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Bot " + BotOwner.GetText() + " was stuck " + ObjectiveManager.StuckCount + " times and likely is unable to quest.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Bot " + BotOwner.GetText() + " was stuck " + ObjectiveManager.StuckCount + " times and likely is unable to quest.");
                 ObjectiveManager.StopQuesting();
                 BotOwner.Mover.Stop();
                 BotHiveMindMonitor.SeparateBotFromGroup(BotOwner);
@@ -128,7 +128,7 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
                         message += " Following: " + Math.Round(FollowerDistanceRangeFollowing.Min, 2) + "-" + Math.Round(FollowerDistanceRangeFollowing.Max, 2);
                     }
                     message += "; Following followers: " + string.Join(", ", followingFollowers.Select(f => f.GetText()));
-                    Singleton<LoggingUtil>.Instance.LogError(message);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(message);
                 }
             }
             else
@@ -163,14 +163,14 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
         {
             if (FollowerDistanceRangeOverall != null)
             {
-                if (FollowerDistanceRangeOverall.Max > Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.Furthest)
+                if (FollowerDistanceRangeOverall.Max > QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.Furthest)
                 {
                     return true;
                 }
 
                 if (ShouldWaitForFollowers)
                 {
-                    if (FollowerDistanceRangeOverall.Max > Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.TargetRangeQuesting.Max)
+                    if (FollowerDistanceRangeOverall.Max > QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.TargetRangeQuesting.Max)
                     {
                         return true;
                     }
@@ -179,7 +179,7 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
 
             if (FollowerDistanceRangeFollowing != null)
             {
-                if (FollowerDistanceRangeFollowing.Min > Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.Nearest)
+                if (FollowerDistanceRangeFollowing.Min > QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.Nearest)
                 {
                     return true;
                 }
@@ -222,7 +222,7 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
                 Components.BotObjectiveManager? followerObjectiveManager = follower.GetObjectiveManager();
                 if (followerObjectiveManager == null)
                 {
-                    Singleton<LoggingUtil>.Instance.LogError("Cannot retrieve BotObjectiveManager for follower " + follower.GetText());
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot retrieve BotObjectiveManager for follower " + follower.GetText());
                     continue;
                 }
 
@@ -230,7 +230,7 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
                 {
                     if (!FollowersNeedToTeleport)
                     {
-                        Singleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " will wait for " + follower.GetText() + " to teleport for its quest");
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(BotOwner.GetText() + " will wait for " + follower.GetText() + " to teleport for its quest");
                     }
 
                     return true;

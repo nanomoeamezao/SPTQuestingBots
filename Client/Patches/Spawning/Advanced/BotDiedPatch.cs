@@ -1,10 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using EFT;
 using QuestingBots.Helpers;
 
@@ -18,7 +18,7 @@ namespace QuestingBots.Patches.Spawning.Advanced
         }
 
         [PatchPrefix]
-        protected static bool PatchPrefix(BotOwner bot, BotsList ____bots, Action<BotOwner> ___OnBotRemoved)
+        protected static bool PatchPrefix(BotSpawner __instance, BotOwner bot)
         {
             if (!bot.ShouldPlayerBeTreatedAsHuman())
             {
@@ -27,12 +27,8 @@ namespace QuestingBots.Patches.Spawning.Advanced
 
             bot.IsDead = true;
 
-            ____bots.Remove(bot);
-
-            if (___OnBotRemoved != null)
-            {
-                ___OnBotRemoved(bot);
-            }
+            if (__instance._bots.Remove(bot))
+                __instance.OnBotRemovedField?.Invoke(bot);
 
             return false;
         }

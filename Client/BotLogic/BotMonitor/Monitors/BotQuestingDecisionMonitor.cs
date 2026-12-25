@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.BotLogic.BotMonitor.Monitors;
 using QuestingBots.BotLogic.HiveMind;
@@ -222,7 +222,7 @@ namespace QuestingBots.BotLogic.BotMonitor
             {
                 ObjectiveManager.StopQuesting();
 
-                Singleton<LoggingUtil>.Instance.LogWarning("Bot " + BotOwner.GetText() + " wants to extract and will no longer quest.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Bot " + BotOwner.GetText() + " wants to extract and will no longer quest.");
                 return EBotQuestingDecision.None;
             }
 
@@ -313,7 +313,7 @@ namespace QuestingBots.BotLogic.BotMonitor
 
         private double getFollowerTargetDistanceQuesting()
         {
-            MinMaxConfig targetFollowerRangeQuesting = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.TargetRangeQuesting;
+            MinMaxConfig targetFollowerRangeQuesting = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.TargetRangeQuesting;
 
             if ((CurrentDecision == EBotQuestingDecision.FollowBoss) || BossHasRestartedQuesting)
             {
@@ -337,7 +337,7 @@ namespace QuestingBots.BotLogic.BotMonitor
 
         private double getFollowerTargetDistanceCombat()
         {
-            MinMaxConfig targetFollowerRangeQuesting = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.TargetRangeCombat;
+            MinMaxConfig targetFollowerRangeQuesting = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.TargetRangeCombat;
 
             if (CurrentDecision == EBotQuestingDecision.HelpBoss)
             {

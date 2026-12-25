@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -12,6 +12,8 @@ namespace QuestingBots.Components
 {
     public class PathRenderer : MonoBehaviour
     {
+        public PathRenderer(IntPtr pointer) : base(pointer) { }
+
         private Dictionary<string, Models.Pathing.PathVisualizationData> paths = new Dictionary<string, Models.Pathing.PathVisualizationData>();
         private object pathDictLock = new object();
 
@@ -126,14 +128,14 @@ namespace QuestingBots.Components
         {
             if (data == null)
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("Path data is null");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Path data is null");
                 return false;
             }
 
             // In case the path isn't registered, erase it anyway
             if (!RemovePath(data.PathName))
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("Path " + data.PathName + " not found");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Path " + data.PathName + " not found");
                 data.Clear();
             }
 

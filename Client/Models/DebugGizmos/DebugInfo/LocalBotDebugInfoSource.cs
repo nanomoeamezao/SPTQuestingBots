@@ -15,7 +15,8 @@ namespace QuestingBots.Models.DebugGizmos.DebugInfo
     {
         public BotOwner Bot { get; private set; }
 
-        public int NetId => Bot.Id;
+        public int NetId { get; }
+        internal string ProfileId { get; }
 
         public int BotId => Bot.Id;
         public string BotName => Bot.name;
@@ -137,6 +138,8 @@ namespace QuestingBots.Models.DebugGizmos.DebugInfo
         public LocalBotDebugInfoSource(BotOwner bot)
         {
             Bot = bot;
+            NetId = bot.Id;
+            ProfileId = bot.Profile.Id;
         }
     }
 }

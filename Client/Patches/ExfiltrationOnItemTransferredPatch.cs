@@ -1,8 +1,8 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using EFT.Interactive;
 using QuestingBots.Utils;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -37,14 +37,14 @@ namespace QuestingBots.Patches
                 return;
             }
 
-            if (!Singleton<ConfigUtil>.Instance.CarExtractNames.Contains(__instance.Settings.Name))
+            if (!QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CarExtractNames.Contains(__instance.Settings.Name))
             {
                 return;
             }
 
             if (TimeSinceLastQuestAdded < _debounceTime)
             {
-                Singleton<LoggingUtil>.Instance.LogDebug("Not enough time has elapsed since the previous VEX rush quest was added");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Not enough time has elapsed since the previous VEX rush quest was added");
                 return;
             }
 

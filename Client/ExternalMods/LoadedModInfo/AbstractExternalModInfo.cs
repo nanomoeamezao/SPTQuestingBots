@@ -1,5 +1,5 @@
-﻿using BepInEx;
-using BepInEx.Bootstrap;
+using BepInEx;
+using BepInEx.Unity.IL2CPP;
 using Comfort.Common;
 using EFT;
 using QuestingBots.ExternalMods.Functions.Extract;
@@ -45,7 +45,7 @@ namespace QuestingBots.ExternalMods.LoadedModInfo
         {
             checkedIfInstalled = true;
 
-            IEnumerable<PluginInfo> matchingPlugins = Chainloader.PluginInfos
+            IEnumerable<PluginInfo> matchingPlugins = IL2CPPChainloader.Instance.Plugins
                 .Where(p => p.Value.Metadata.GUID == GUID)
                 .Select(p => p.Value);
 
@@ -56,7 +56,7 @@ namespace QuestingBots.ExternalMods.LoadedModInfo
 
             if (matchingPlugins.Count() > 1)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Found multiple instances of plugins with GUID " + GUID + ". Interoperability disabled.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Found multiple instances of plugins with GUID " + GUID + ". Interoperability disabled.");
                 return false;
             }
 
@@ -68,7 +68,7 @@ namespace QuestingBots.ExternalMods.LoadedModInfo
 
         public bool IsVersionCompatible()
         {
-            System.Version actualVersion = GetVersion();
+            System.Version? actualVersion = GetVersion();
             if (actualVersion == null)
             {
                 return true;
@@ -77,14 +77,15 @@ namespace QuestingBots.ExternalMods.LoadedModInfo
             return actualVersion.IncludeRevision().IsCompatible(MinCompatibleVersion, MaxCompatibleVersion);
         }
 
-        public System.Version GetVersion()
+        public System.Version? GetVersion()
         {
             if (!checkedIfInstalled)
             {
                 CheckIfInstalled();
             }
 
-            return PluginInfo?.Metadata?.Version!;
+            var version = PluginInfo?.Metadata.Version;
+            return version is null ? null : new System.Version(version.Major, version.Minor, version.Patch);
         }
 
         public string GetName()

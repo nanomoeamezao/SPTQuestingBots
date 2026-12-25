@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using EFT.EnvironmentEffect;
 using QuestingBots.BotLogic.BotMonitor;
@@ -16,12 +16,12 @@ namespace QuestingBots.Models.Pathing
 {
     public class PatrolPointSelector : AbstractNavigationPointSelector<PatrolPoint>
     {
-        protected override float MaxSearchDistanceBoss => Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotZoneUpdates.PatrolPointUpdates.MaxSearchDistanceForBosses;
-        protected override float MaxSearchDistanceFollower => Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotZoneUpdates.PatrolPointUpdates.MaxSearchDistanceForFollowers;
-        protected override float MinSearchDistanceBoss => Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotZoneUpdates.PatrolPointUpdates.MinSearchDistanceForBosses;
-        protected override float MinSearchDistanceFollower => Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotZoneUpdates.PatrolPointUpdates.MinSearchDistanceForFollowers;
-        protected override float DebounceTimeAfterChecking => Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotZoneUpdates.PatrolPointUpdates.DebounceTimeAfterChecking;
-        protected override float DebounceTimeAfterUpdating => Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotZoneUpdates.PatrolPointUpdates.DebounceTimeAfterUpdating;
+        protected override float MaxSearchDistanceBoss => QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotZoneUpdates.PatrolPointUpdates.MaxSearchDistanceForBosses;
+        protected override float MaxSearchDistanceFollower => QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotZoneUpdates.PatrolPointUpdates.MaxSearchDistanceForFollowers;
+        protected override float MinSearchDistanceBoss => QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotZoneUpdates.PatrolPointUpdates.MinSearchDistanceForBosses;
+        protected override float MinSearchDistanceFollower => QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotZoneUpdates.PatrolPointUpdates.MinSearchDistanceForFollowers;
+        protected override float DebounceTimeAfterChecking => QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotZoneUpdates.PatrolPointUpdates.DebounceTimeAfterChecking;
+        protected override float DebounceTimeAfterUpdating => QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotZoneUpdates.PatrolPointUpdates.DebounceTimeAfterUpdating;
 
         private PatrolWay? _selectedWay = null;
 
@@ -86,7 +86,7 @@ namespace QuestingBots.Models.Pathing
             float distance = Vector3.Distance(centerPoint, closestPatrolPoint.Position);
             if (!Bot.Position.HasCompletePathTo(closestPatrolPoint.Position))
             {
-                //Singleton<LoggingUtil>.Instance.LogDebug(Bot.GetText() + " does not have a complete path to selected patrol point " + distance + "m away");
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug(Bot.GetText() + " does not have a complete path to selected patrol point " + distance + "m away");
                 return;
             }
 
@@ -106,8 +106,8 @@ namespace QuestingBots.Models.Pathing
         {
             if (Bot.PatrollingData.PointControl.Way != _selectedWay)
             {
-                Bot.PatrollingData.PointControl.SetWay(_selectedWay, new FindNextPointDelegate(CreatePointContainer));
-                //Singleton<LoggingUtil>.Instance.LogInfo("Patrol way changed for " + _bot.GetText());
+                Bot.PatrollingData.PointControl.SetWay(_selectedWay, (Func<bool, bool, int, bool, PatrolPointFilterDelegate, PatrolPointContainer>)CreatePointContainer);
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Patrol way changed for " + _bot.GetText());
             }
 
             PatrolPointContainer? container = CreatePointContainer();
@@ -116,7 +116,7 @@ namespace QuestingBots.Models.Pathing
             Bot.PatrollingData.PointControl.SetTarget(container, index);
 
             //float distanceToNewPoint = Vector3.Distance(centerPoint, Bot.PatrollingData.PointControl.PatrolPoint.Position);
-            //Singleton<LoggingUtil>.Instance.LogInfo("Set patrol point " + Bot.GetText() + " " + distanceToNewPoint + "m away");
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Set patrol point " + Bot.GetText() + " " + distanceToNewPoint + "m away");
         }
 
         private PatrolWay? GetClosestPatrolWay(Vector3 centerPoint, out PatrolPoint? closestPatrolPoint)
@@ -190,7 +190,7 @@ namespace QuestingBots.Models.Pathing
 
             if (!patrolPoint.IsFreeFor(Bot))
             {
-                //Singleton<LoggingUtil>.Instance.LogDebug(_bot.GetText() + " cannot use patrol point at " + subPoint.Position + "; reserved for " + subPoint.Owner.GetText());
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug(_bot.GetText() + " cannot use patrol point at " + subPoint.Position + "; reserved for " + subPoint.Owner.GetText());
                 return false;
             }
 

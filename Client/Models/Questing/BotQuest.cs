@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using EFT.Game.Spawning;
 using EFT.Interactive;
@@ -52,7 +52,7 @@ namespace QuestingBots.Models.Questing
         public float MaxRaidET { get; set; } = float.MaxValue;
 
         [JsonProperty("maxTimeOnQuest")]
-        public float MaxTimeOnQuest { get; set; } = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxTimePerQuest;
+        public float MaxTimeOnQuest { get; set; } = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxTimePerQuest;
 
         [JsonProperty("alarmQuest")]
         public bool AlarmQuest { get; set; } = false;
@@ -162,7 +162,7 @@ namespace QuestingBots.Models.Questing
             List<Vector3> positions = new List<Vector3>();
 
             Components.LocationData locationData = Singleton<GameWorld>.Instance.GetComponent<Components.LocationData>();
-            float searchDistance = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.QuestGeneration.NavMeshSearchDistanceSpawn;
+            float searchDistance = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.QuestGeneration.NavMeshSearchDistanceSpawn;
 
             foreach (SerializableVector3 serializableVector3 in serializableWaypointPositions)
             {
@@ -175,7 +175,7 @@ namespace QuestingBots.Models.Questing
                 Vector3? navMeshPosition = locationData.FindNearestNavMeshPosition(uncorrectedPosition, searchDistance);
                 if (!navMeshPosition.HasValue)
                 {
-                    Singleton<LoggingUtil>.Instance.LogError("Cannot find NavMesh position for " + uncorrectedPosition.ToString());
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot find NavMesh position for " + uncorrectedPosition.ToString());
                     continue;
                 }
 
@@ -205,8 +205,8 @@ namespace QuestingBots.Models.Questing
 
             float raidTime = RaidHelpers.GetRaidElapsedSeconds();
             bool canAssign = canAssignForBotType(bot)
-                && ((bot.Profile.Info.Level >= MinLevel) || !Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.ExcludeBotsByLevel)
-                && ((bot.Profile.Info.Level <= MaxLevel) || !Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.ExcludeBotsByLevel)
+                && ((bot.Profile.Info.Level >= MinLevel) || !QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.ExcludeBotsByLevel)
+                && ((bot.Profile.Info.Level <= MaxLevel) || !QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.ExcludeBotsByLevel)
                 && (raidTime >= MinRaidET)
                 && (raidTime <= MaxRaidET);
 
@@ -270,7 +270,7 @@ namespace QuestingBots.Models.Questing
 
             if (matchingObjectives.Count() > 1)
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Found multiple quest objectives: " + string.Join(", ", matchingObjectives.Select(o => o.ToString())) + " for quest " + GetName() + ". Returning the first one.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Found multiple quest objectives: " + string.Join(", ", matchingObjectives.Select(o => o.ToString())) + " for quest " + GetName() + ". Returning the first one.");
             }
 
             return matchingObjectives.First();

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -47,7 +47,7 @@ namespace QuestingBots.Components
                     continue;
 
                     // TODO: This doesn't seem to be required, but let's remove it after more testing
-                    //Singleton<LoggingUtil>.Instance.LogInfo("Reversing static path from " + matchingPath.StartPosition + " to " + matchingPath.TargetPosition);
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Reversing static path from " + matchingPath.StartPosition + " to " + matchingPath.TargetPosition);
                     //matchingPath = matchingPath.GetReverse();
                 }
 
@@ -61,14 +61,14 @@ namespace QuestingBots.Components
         {
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestGeneration))
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("Finding static paths...");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Finding static paths...");
             }
 
             yield return BotJobAssignmentController.ProcessAllQuests(findStaticPaths);
 
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestGeneration))
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("Finding static paths...done.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Finding static paths...done.");
             }
         }
 
@@ -103,12 +103,12 @@ namespace QuestingBots.Components
                         continue;
                     }
 
-                    StaticPathData path = new StaticPathData(from, to, Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotSearchDistances.OjectiveReachedIdeal);
+                    StaticPathData path = new StaticPathData(from, to, QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotSearchDistances.OjectiveReachedIdeal);
                     if (path.Status == UnityEngine.AI.NavMeshPathStatus.PathComplete)
                     {
                         if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestGeneration))
                         {
-                            Singleton<LoggingUtil>.Instance.LogDebug("Found a static path from waypoint " + from + " to waypoint " + to + " for " + quest);
+                            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Found a static path from waypoint " + from + " to waypoint " + to + " for " + quest);
                         }
 
                         tmpStaticPaths.Add((from, to), path);
@@ -117,7 +117,7 @@ namespace QuestingBots.Components
                     {
                         if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestGeneration))
                         {
-                            Singleton<LoggingUtil>.Instance.LogWarning("Could not find a static path from waypoint " + from + " to waypoint " + to + " for " + quest);
+                            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Could not find a static path from waypoint " + from + " to waypoint " + to + " for " + quest);
                         }
                     }
                 }
@@ -129,7 +129,7 @@ namespace QuestingBots.Components
                 Vector3? firstStepPosition = questObjective.GetFirstStepPosition();
                 if (firstStepPosition == null)
                 {
-                    Singleton<LoggingUtil>.Instance.LogError("First step position for " + questObjective + " in " + quest + " is null");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("First step position for " + questObjective + " in " + quest + " is null");
                     continue;
                 }
 
@@ -140,12 +140,12 @@ namespace QuestingBots.Components
                         continue;
                     }
 
-                    StaticPathData path = new StaticPathData(waypoint, firstStepPosition.Value, Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotSearchDistances.OjectiveReachedIdeal);
+                    StaticPathData path = new StaticPathData(waypoint, firstStepPosition.Value, QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotSearchDistances.OjectiveReachedIdeal);
                     if (path.Status == UnityEngine.AI.NavMeshPathStatus.PathComplete)
                     {
                         if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestGeneration))
                         {
-                            Singleton<LoggingUtil>.Instance.LogDebug("Found a static path from " + waypoint + " to " + firstStepPosition + " for " + questObjective + " in " + quest);
+                            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Found a static path from " + waypoint + " to " + firstStepPosition + " for " + questObjective + " in " + quest);
                         }
                         tmpStaticPaths.Add((waypoint, firstStepPosition.Value), path);
                     }
@@ -153,7 +153,7 @@ namespace QuestingBots.Components
                     {
                         if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestGeneration))
                         {
-                            Singleton<LoggingUtil>.Instance.LogWarning("Could not find a static path from " + waypoint + " to " + firstStepPosition + " for " + questObjective + " in " + quest);
+                            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Could not find a static path from " + waypoint + " to " + firstStepPosition + " for " + questObjective + " in " + quest);
                         }
                     }
                 }
@@ -200,7 +200,7 @@ namespace QuestingBots.Components
 
                         if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestGeneration))
                         {
-                            Singleton<LoggingUtil>.Instance.LogDebug("Created a combined static path from " + combinedPath.StartPosition + " to " + combinedPath.TargetPosition);
+                            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Created a combined static path from " + combinedPath.StartPosition + " to " + combinedPath.TargetPosition);
                         }
 
                         paths.Add((combinedPath.StartPosition, combinedPath.TargetPosition), combinedPath);
@@ -224,7 +224,7 @@ namespace QuestingBots.Components
 
                         if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestGeneration))
                         {
-                            Singleton<LoggingUtil>.Instance.LogDebug("Created a combined static path from " + combinedPath.StartPosition + " to " + combinedPath.TargetPosition);
+                            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Created a combined static path from " + combinedPath.StartPosition + " to " + combinedPath.TargetPosition);
                         }
 
                         paths.Add((combinedPath.StartPosition, combinedPath.TargetPosition), combinedPath);

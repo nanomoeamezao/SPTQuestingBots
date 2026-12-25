@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using Diz.LanguageExtensions;
 using EFT;
 using EFT.InventoryLogic;
@@ -23,7 +23,7 @@ namespace QuestingBots.ExternalMods.Functions.NetworkTransactions
         {
             if (_tryMoveItemFunc == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Fika sync plugin did not register a MoveItem function. Spawned keys will not appear in bot inventories on client machines.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Fika sync plugin did not register a MoveItem function. Spawned keys will not appear in bot inventories on client machines.");
 
                 return base.TryMoveItem(moveResult);
             }

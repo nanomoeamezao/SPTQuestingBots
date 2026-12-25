@@ -1,4 +1,4 @@
-﻿using BepInEx.Bootstrap;
+using BepInEx.Bootstrap;
 using EFT;
 using HarmonyLib;
 using System;
@@ -113,7 +113,7 @@ namespace QuestingBots
             if (!_QuestingBotsLoadedChecked)
             {
                 _QuestingBotsLoadedChecked = true;
-                _IsQuestingBotsLoaded = Chainloader.PluginInfos.ContainsKey("com.danw.questingbots");
+                _IsQuestingBotsLoaded = BepInEx.Unity.IL2CPP.IL2CPPChainloader.Instance.Plugins.ContainsKey("com.danw.questingbots");
             }
 
             return _IsQuestingBotsLoaded;

@@ -1,10 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
+using System;
+using Il2CppSystem.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using EFT;
 using QuestingBots.Helpers;
 

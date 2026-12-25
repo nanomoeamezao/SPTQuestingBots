@@ -1,4 +1,5 @@
-﻿using System;
+using QuestingBots.BehaviorExtensions;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -20,6 +21,8 @@ namespace QuestingBots.Components.Spawning
     public abstract class BotGenerator : MonoBehaviour
     {
         public bool IsSpawningBots { get; private set; } = false;
+        internal bool IsInitialized { get; private set; }
+        internal string? InitializationError { get; private set; }
         public string BotTypeName { get; private set; } = "???";
         public bool HasGeneratedBots { get; private set; } = false;
         public int MaxGeneratedBots { get; private set; } = 0;
@@ -41,7 +44,10 @@ namespace QuestingBots.Components.Spawning
         public static int CurrentBotGeneratorProgress { get; private set; } = 0;
         public static string CurrentBotGeneratorType { get; private set; } = "???";
 
-        private static Task botGenerationTask = null!;
+        public static string? RaidGenerationError { get; private set; }
+
+
+        private static System.Threading.CancellationTokenSource? raidCancellation;
         private static readonly List<Func<Task>> botGeneratorList = new List<Func<Task>>();
         private static readonly Dictionary<Func<BotGenerator>, bool> registeredBotGenerators = new Dictionary<Func<BotGenerator>, bool>();
 
@@ -52,7 +58,7 @@ namespace QuestingBots.Components.Spawning
         public int MaxBotsToGenerate => Math.Min(MaxAliveBots, MaxGeneratedBots - GeneratedBotCount);
         public int GeneratorProgress => 100 * GeneratedBotCount / MaxGeneratedBots;
 
-        public BotGenerator(string _botTypeName)
+        protected BotGenerator(IntPtr pointer, string _botTypeName) : base(pointer)
         {
             BotTypeName = _botTypeName;
         }
@@ -69,14 +75,18 @@ namespace QuestingBots.Components.Spawning
         protected abstract void Init();
         private void Awake()
         {
-            awake_Internal();
-            Init();
-        }
-
-        private void awake_Internal()
-        {
-            MaxGeneratedBots = GetMaxGeneratedBots();
-            botGeneratorList.Add(generateAllBotsTask(async () => await GenerateBotGroupTask()));
+            try
+            {
+                MaxGeneratedBots = GetMaxGeneratedBots();
+                Init();
+                botGeneratorList.Add(generateAllBotsTask(GenerateBotGroupTask));
+                IsInitialized = true;
+            }
+            catch (Exception exception)
+            {
+                InitializationError = exception.Message;
+                ManagedSingleton<LoggingUtil>.Instance.LogError(exception.ToString());
+            }
         }
 
         /// <summary>
@@ -114,12 +124,12 @@ namespace QuestingBots.Components.Spawning
                 return;
             }
 
-            StartCoroutine(spawnBotGroups(BotGroups.ToArray()));
+            this.StartManagedCoroutine(spawnBotGroups(BotGroups.ToArray()));
         }
 
         public static void RegisterBotGenerator<T>(bool isPScavGenerator = false) where T : BotGenerator
         {
-            registeredBotGenerators.Add(() => Singleton<GameWorld>.Instance.gameObject.GetOrAddComponent<T>(), isPScavGenerator);
+            registeredBotGenerators.Add(() => Singleton<GameWorld>.Instance.gameObject.GetOrAddManagedComponent<T>(), isPScavGenerator);
         }
 
         public static bool PlayerWantsBotsInRaid()
@@ -234,10 +244,28 @@ namespace QuestingBots.Components.Spawning
             return remainingBots;
         }
 
-        public static void RunBotGenerationTasks()
+        internal static void EndRaid()
         {
-            RaidSettings raidSettings = Singleton<GameWorld>.Instance.GetComponent<LocationData>().CurrentRaidSettings;
-            BotGenerationManager botGenerationManager = Singleton<GameWorld>.Instance.GetComponent<BotGenerationManager>();
+            raidCancellation?.Cancel();
+            raidCancellation?.Dispose();
+            raidCancellation = null;
+
+            botGeneratorList.Clear();
+            TryLoadBotsProfilesOnStartPatch.GenerateBotsTasks.Clear();
+            CurrentBotGeneratorType = "???";
+            CurrentBotGeneratorProgress = 0;
+            RemainingBotGenerators = 0;
+            RaidGenerationError = null;
+            RaidHelpers.ForcePScavs = false;
+        }
+
+        internal static void RunBotGenerationTasks(BotGenerationManager botGenerationManager, LocationData location)
+        {
+            raidCancellation?.Cancel();
+            raidCancellation?.Dispose();
+            raidCancellation = new System.Threading.CancellationTokenSource();
+            RaidGenerationError = null;
+            RaidSettings raidSettings = location.CurrentRaidSettings;
 
             foreach (Func<BotGenerator> registerBotGenerator in registeredBotGenerators.Keys)
             {
@@ -248,36 +276,53 @@ namespace QuestingBots.Components.Spawning
                 }
 
                 BotGenerator botGenerator = registerBotGenerator();
+                if (botGenerator == null || !botGenerator.IsInitialized)
+                {
+                    throw new InvalidOperationException(botGenerator?.InitializationError ?? "A Questing Bots spawner did not initialize");
+                }
                 botGenerationManager.AddActiveBotGenerator(botGenerator);
             }
 
-            botGenerationTask = runBotGenerationTasks();
-        }
-
-        private static async Task runBotGenerationTasks()
-        {
-            await waitForEFTBotPresetGenerator();
-
-            RemainingBotGenerators = botGeneratorList.Count;
-
-            foreach (Func<Task> botGeneratorCreator in botGeneratorList)
-            {
-                Task task = botGeneratorCreator();
-                await task;
-
-                RemainingBotGenerators--;
-            }
-
+            var generators = botGeneratorList.ToArray();
             botGeneratorList.Clear();
-            RemainingBotGenerators = 0;
+            RemainingBotGenerators = generators.Length;
+            var cancellationToken = raidCancellation.Token;
+            botGenerationManager.InitializeScheduler(() => runBotGenerationTasks(generators, cancellationToken));
         }
 
-        private static async Task waitForEFTBotPresetGenerator()
+        private static async Task runBotGenerationTasks(Func<Task>[] generators, System.Threading.CancellationToken cancellationToken)
         {
-            while (TryLoadBotsProfilesOnStartPatch.RemainingBotGenerationTasks > 0)
+            try
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("Waiting for " + TryLoadBotsProfilesOnStartPatch.RemainingBotGenerationTasks + " EFT bot preset generator(s)...");
-                await Task.Delay(100);
+                var presetDeadline = Stopwatch.StartNew();
+                while (TryLoadBotsProfilesOnStartPatch.RemainingBotGenerationTasks > 0)
+                {
+                    if (presetDeadline.Elapsed > TimeSpan.FromSeconds(60))
+                    {
+                        throw new TimeoutException("EFT bot profile preparation exceeded 60 seconds");
+                    }
+                    await Task.Delay(100, cancellationToken);
+                }
+
+                foreach (Func<Task> generator in generators)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    await generator();
+                    cancellationToken.ThrowIfCancellationRequested();
+                    RemainingBotGenerators--;
+                }
+            }
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                RaidGenerationError = exception.Message;
+                ManagedSingleton<LoggingUtil>.Instance.LogErrorToServerConsole($"Questing Bots could not prepare raid bots: {exception.Message}");
+            }
+            finally
+            {
+                if (!cancellationToken.IsCancellationRequested)
+                {
+                    RemainingBotGenerators = 0;
+                }
             }
         }
 
@@ -292,7 +337,7 @@ namespace QuestingBots.Components.Spawning
 
                     if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
                     {
-                        Singleton<LoggingUtil>.Instance.LogInfo("Generating " + MaxGeneratedBots + " " + BotTypeName + "s...");
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Generating " + MaxGeneratedBots + " " + BotTypeName + "s...");
                     }
 
                     while (GeneratedBotCount < MaxGeneratedBots)
@@ -307,19 +352,20 @@ namespace QuestingBots.Components.Spawning
 
                     if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
                     {
-                        Singleton<LoggingUtil>.Instance.LogInfo("Generating " + MaxGeneratedBots + " " + BotTypeName + "s...done.");
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Generating " + MaxGeneratedBots + " " + BotTypeName + "s...done.");
                     }
                 }
                 catch (Exception e)
                 {
-                    Singleton<LoggingUtil>.Instance.LogError(e.Message);
-                    Singleton<LoggingUtil>.Instance.LogError(e.StackTrace);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(e.Message);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(e.StackTrace);
+                    throw;
                 }
                 finally
                 {
                     if (GeneratedBotCount < MaxGeneratedBots)
                     {
-                        Singleton<LoggingUtil>.Instance.LogErrorToServerConsole("Only " + GeneratedBotCount + " of " + MaxGeneratedBots + " " + BotTypeName + "s were generated due to an error.");
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogErrorToServerConsole("Only " + GeneratedBotCount + " of " + MaxGeneratedBots + " " + BotTypeName + "s were generated due to an error.");
                     }
 
                     HasGeneratedBots = true;
@@ -334,26 +380,37 @@ namespace QuestingBots.Components.Spawning
 
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("Generating " + botdifficulty.ToString() + " " + BotTypeName + " group (Number of bots: " + bots + ")...");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Generating " + botdifficulty.ToString() + " " + BotTypeName + " group (Number of bots: " + bots + ")...");
             }
 
+            var cancellationToken = raidCancellation?.Token ?? default;
             Models.BotSpawnInfo botSpawnInfo = null!;
-            while (botSpawnInfo == null)
+            for (int attempt = 0; attempt < 3 && botSpawnInfo == null; attempt++)
             {
                 try
                 {
-                    await Task.Delay(5);
+                    await Task.Delay(5, cancellationToken);
 
                     // Starting with SPT 3.11, bots are cached via the client, and the client expects this to always be EPlayerSide.Savage. SPT later fixes it in a patch.
                     //EPlayerSide spawnSide = spawnType.GetPlayerSide();
                     EPlayerSide spawnSide = EPlayerSide.Savage;
 
                     GetProfileDataParams botProfileData = new GetProfileDataParams(spawnSide, spawnType, botdifficulty, 0f, null);
-                    BotCreationData botSpawnData = await BotCreationData.Create(botProfileData, ibotCreator, bots, botSpawnerClass);
+                    var request = BotCreationData.Create(botProfileData, ibotCreator, bots, botSpawnerClass);
+                    var requestDeadline = Stopwatch.StartNew();
+                    while (!request.IsCompleted)
+                    {
+                        if (requestDeadline.Elapsed > TimeSpan.FromSeconds(45))
+                        {
+                            throw new TimeoutException($"Timed out generating a {BotTypeName} group");
+                        }
+                        await Task.Delay(10, cancellationToken);
+                    }
+                    BotCreationData botSpawnData = request.GetAwaiter().GetResult();
 
                     if (botSpawnData.Profiles.Count != bots)
                     {
-                        Singleton<LoggingUtil>.Instance.LogWarning("Requested " + bots + " " + BotTypeName + "s but only " + botSpawnData.Profiles.Count + " were generated. Trying again...");
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Requested " + bots + " " + BotTypeName + "s but only " + botSpawnData.Profiles.Count + " were generated. Trying again...");
                         continue;
                     }
 
@@ -362,15 +419,15 @@ namespace QuestingBots.Components.Spawning
                     if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
                     {
                         string profileListText = string.Join(", ", botSpawnData.Profiles.Select(p => p.GetFullName()));
-                        Singleton<LoggingUtil>.Instance.LogInfo($"Generating {botdifficulty} {BotTypeName} group (Number of bots: {bots})...done. ({profileListText})");
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo($"Generating {botdifficulty} {BotTypeName} group (Number of bots: {bots})...done. ({profileListText})");
                     }
                 }
                 catch (NullReferenceException nre)
                 {
-                    Singleton<LoggingUtil>.Instance.LogWarning("Generating " + botdifficulty.ToString() + " " + BotTypeName + " group (Number of bots: " + bots + ")...failed. Trying again...");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Generating " + botdifficulty.ToString() + " " + BotTypeName + " group (Number of bots: " + bots + ")...failed. Trying again...");
 
-                    Singleton<LoggingUtil>.Instance.LogError(nre.Message);
-                    Singleton<LoggingUtil>.Instance.LogError(nre.StackTrace);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(nre.Message);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(nre.StackTrace);
 
                     continue;
                 }
@@ -380,7 +437,7 @@ namespace QuestingBots.Components.Spawning
                 }
             }
 
-            return botSpawnInfo;
+            return botSpawnInfo ?? throw new InvalidOperationException($"Could not generate {bots} {BotTypeName} profiles after three attempts");
         }
 
         protected BotDifficulty GetBotDifficulty(EFT.Bots.EBotDifficulty raidDifficulty, double[][] difficultyChances)
@@ -396,14 +453,12 @@ namespace QuestingBots.Components.Spawning
         protected bool BotsAllowedToSpawnInCurrentLocation(Configuration.BotSpawnTypeConfig botSpawnType)
         {
             Components.LocationData locationData = Singleton<GameWorld>.Instance.GetComponent<Components.LocationData>();
-            string locationID = locationData.CurrentLocation.Id.ToLower();
-
-            return !botSpawnType.DisabledMaps.Contains(locationID);
+            return !botSpawnType.DisabledMaps.Contains(locationData.CurrentLocation.Id, StringComparer.OrdinalIgnoreCase);
         }
 
         protected void SetMaxAliveBots()
         {
-            if (Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.MaxAliveBots.UseMapLobbySize)
+            if (QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.MaxAliveBots.UseMapLobbySize)
             {
                 Configuration.MinMaxConfig minMaxPlayerCount = GetMinMaxPmcCount();
                 MaxAliveBots = Math.Max(1, (int)minMaxPlayerCount.Max - 1);
@@ -430,14 +485,14 @@ namespace QuestingBots.Components.Spawning
         {
             string locationID = Singleton<GameWorld>.Instance.GetComponent<Components.LocationData>().CurrentLocation.Id.ToLower();
 
-            if (Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.MaxAliveBots.OverridesIfNotUsingLobbySize.ContainsKey(locationID))
+            if (QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.MaxAliveBots.OverridesIfNotUsingLobbySize.ContainsKey(locationID))
             {
-                return Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.MaxAliveBots.OverridesIfNotUsingLobbySize[locationID];
+                return QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.MaxAliveBots.OverridesIfNotUsingLobbySize[locationID];
             }
 
-            if (Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.MaxAliveBots.OverridesIfNotUsingLobbySize.ContainsKey("default"))
+            if (QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.MaxAliveBots.OverridesIfNotUsingLobbySize.ContainsKey("default"))
             {
-                return Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.MaxAliveBots.OverridesIfNotUsingLobbySize["default"];
+                return QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.MaxAliveBots.OverridesIfNotUsingLobbySize["default"];
             }
 
             throw new InvalidOperationException("Could not find override for MaxAliveBots for " + locationID);
@@ -453,7 +508,7 @@ namespace QuestingBots.Components.Spawning
             bool shouldReduceForNighttime = ShouldReduceForNighttime(botSpawnType);
             if (shouldReduceForNighttime)
             {
-                Singleton<LoggingUtil>.Instance.LogDebug("Applying nighttime lobby-size reductions...");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Applying nighttime lobby-size reductions...");
             }
 
             double chanceOfFullLobby = GetChanceOfFullDaytimeLobby(botSpawnType);
@@ -463,14 +518,14 @@ namespace QuestingBots.Components.Spawning
             }
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
             {
-                Singleton<LoggingUtil>.Instance.LogDebug("Chance of full lobby for " + BotTypeName + "s: " + chanceOfFullLobby + "%");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Chance of full lobby for " + BotTypeName + "s: " + chanceOfFullLobby + "%");
             }
 
             if (chanceOfFullLobby > random.Next(0, 99))
             {
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
                 {
-                    Singleton<LoggingUtil>.Instance.LogDebug("A full lobby of " + BotTypeName + "s will spawn");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("A full lobby of " + BotTypeName + "s will spawn");
                 }
 
                 return 1;
@@ -483,13 +538,13 @@ namespace QuestingBots.Components.Spawning
             }
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
             {
-                Singleton<LoggingUtil>.Instance.LogDebug("Minimum percent of full lobby for " + BotTypeName + "s: " + minPercentOfFullLobby + "%");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Minimum percent of full lobby for " + BotTypeName + "s: " + minPercentOfFullLobby + "%");
             }
 
             int lobbySizeMultiplier = random.Next((int)minPercentOfFullLobby, 100);
             //if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("The " + BotTypeName + " lobby size will be reduced by " + (100 - lobbySizeMultiplier) + "%");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("The " + BotTypeName + " lobby size will be reduced by " + (100 - lobbySizeMultiplier) + "%");
             }
 
             return lobbySizeMultiplier / 100.0;
@@ -611,7 +666,7 @@ namespace QuestingBots.Components.Spawning
 
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
                 {
-                    Singleton<LoggingUtil>.Instance.LogInfo("Trying to spawn " + botGroupsToSpawn.Count + " " + BotTypeName + " group(s)...");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Trying to spawn " + botGroupsToSpawn.Count + " " + BotTypeName + " group(s)...");
                 }
 
                 foreach (Models.BotSpawnInfo botGroup in botGroupsToSpawn)
@@ -624,7 +679,7 @@ namespace QuestingBots.Components.Spawning
                 {
                     if (Time.time > timeWhenWarningWillBeShown)
                     {
-                        Singleton<LoggingUtil>.Instance.LogWarning("Still waiting for " + botGroupsToSpawn.Count + " " + BotTypeName + " group(s) to spawn...");
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Still waiting for " + botGroupsToSpawn.Count + " " + BotTypeName + " group(s) to spawn...");
                         timeWhenWarningWillBeShown = Time.time + 3f;
                     }
 
@@ -633,7 +688,7 @@ namespace QuestingBots.Components.Spawning
 
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
                 {
-                    Singleton<LoggingUtil>.Instance.LogInfo("Trying to spawn " + botGroupsToSpawn.Count + " " + BotTypeName + " group(s)...done.");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Trying to spawn " + botGroupsToSpawn.Count + " " + BotTypeName + " group(s)...done.");
                 }
             }
             finally
@@ -647,14 +702,14 @@ namespace QuestingBots.Components.Spawning
         {
             if (botGroup.HaveAllBotsSpawned)
             {
-                //Singleton<LoggingUtil>.Instance.LogError("PMC group has already spawned.");
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("PMC group has already spawned.");
                 yield break;
             }
 
             if (!CanSpawnAdditionalBots())
             {
                 retrySpawnTimer.Restart();
-                Singleton<LoggingUtil>.Instance.LogWarning("Cannot spawn more bots or EFT will not be able to spawn any.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Cannot spawn more bots or EFT will not be able to spawn any.");
                 yield break;
             }
 
@@ -669,7 +724,7 @@ namespace QuestingBots.Components.Spawning
 
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
             {
-                Singleton<LoggingUtil>.Instance.LogInfo(spawningLogMessage);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(spawningLogMessage);
             }
 
             try
@@ -679,9 +734,9 @@ namespace QuestingBots.Components.Spawning
             }
             catch(Exception e)
             {
-                Singleton<LoggingUtil>.Instance.LogError(spawningLogMessage + "failed!");
-                Singleton<LoggingUtil>.Instance.LogError(e.Message);
-                Singleton<LoggingUtil>.Instance.LogError(e.StackTrace);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(spawningLogMessage + "failed!");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(e.Message);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(e.StackTrace);
             }
 
             yield return null;
@@ -698,14 +753,14 @@ namespace QuestingBots.Components.Spawning
                 botSpawnInfo.Data.AddPosition(position, GetClosestCorePoint(position).Id);
             }
 
-            Action<BotOwner> setBossAction = (bot) => { StartCoroutine(botSpawnInfo.WaitForFollowersAndSetBoss(bot)); };
+            Action<BotOwner> setBossAction = (bot) => { this.StartManagedCoroutine(botSpawnInfo.WaitForFollowersAndSetBoss(bot)); };
 
             ActivateBotMethodsWrapper groupActionsWrapper = new ActivateBotMethodsWrapper(botSpawnInfo, setBossAction);
 
-            Func<BotOwner, BotZone, BotsGroup> getGroupFunction = groupActionsWrapper.GetGroupAndSetEnemies;
+            Func<BotOwner, BotZone, BotSpawnBossAndGroupParams, BotsGroup> getGroupFunction = groupActionsWrapper.GetGroupAndSetEnemies;
             Action<BotOwner> callback = groupActionsWrapper.CreateBotCallback;
 
-            ibotCreator.ActivateBot(botSpawnInfo.Data, closestBotZone, false, getGroupFunction, callback, botSpawner.GetCancelToken());
+            ibotCreator.ActivateBot(botSpawnInfo.Data, closestBotZone, new BotSpawnBossAndGroupParams(false, false), getGroupFunction, callback, botSpawner.GetCancelToken());
         }
 
         private static AICorePoint GetClosestCorePoint(Vector3 position)
@@ -719,7 +774,7 @@ namespace QuestingBots.Components.Spawning
             private BotsGroup group = null!;
             private Models.BotSpawnInfo botSpawnInfo = null!;
             private Action<BotOwner> setBossAction = null!;
-            private Stopwatch stopWatch = new Stopwatch();
+            private readonly Il2CppSystem.Diagnostics.Stopwatch stopWatch = new();
 
             public ActivateBotMethodsWrapper(Models.BotSpawnInfo _botGroup, Action<BotOwner> _setBossAction)
             {
@@ -727,7 +782,7 @@ namespace QuestingBots.Components.Spawning
                 setBossAction = _setBossAction;
             }
 
-            public BotsGroup GetGroupAndSetEnemies(BotOwner bot, BotZone zone)
+            public BotsGroup GetGroupAndSetEnemies(BotOwner bot, BotZone zone, BotSpawnBossAndGroupParams parameters)
             {
                 try
                 {
@@ -738,22 +793,10 @@ namespace QuestingBots.Components.Spawning
                 }
                 catch (Exception e)
                 {
-                    Singleton<LoggingUtil>.Instance.LogError("Could not set group for " + bot.GetText());
-                    Singleton<LoggingUtil>.Instance.LogError(e.Message);
-                    Singleton<LoggingUtil>.Instance.LogError(e.StackTrace);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Could not set group for " + bot.GetText());
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(e.Message);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(e.StackTrace);
                     throw;
-                }
-
-                try
-                {
-                    BotSpawner botSpawner = Singleton<IBotGame>.Instance.BotsController.BotSpawner;
-                    botSpawner.SetBotAsEnemy(bot);
-                }
-                catch (Exception e)
-                {
-                    Singleton<LoggingUtil>.Instance.LogError("Could not update group enemies for " + bot.GetText());
-                    Singleton<LoggingUtil>.Instance.LogError(e.Message);
-                    Singleton<LoggingUtil>.Instance.LogError(e.StackTrace);
                 }
 
                 return group;
@@ -776,14 +819,14 @@ namespace QuestingBots.Components.Spawning
                 }
                 catch (Exception e)
                 {
-                    Singleton<LoggingUtil>.Instance.LogError("Could not finish activation of " + bot.GetText());
-                    Singleton<LoggingUtil>.Instance.LogError(e.Message);
-                    Singleton<LoggingUtil>.Instance.LogError(e.StackTrace);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Could not finish activation of " + bot.GetText());
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(e.Message);
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(e.StackTrace);
                 }
 
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
                 {
-                    Singleton<LoggingUtil>.Instance.LogInfo("Spawned bot " + bot.GetText());
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Spawned bot " + bot.GetText());
                 }
 
                 botSpawnInfo.AddBotOwner(bot);

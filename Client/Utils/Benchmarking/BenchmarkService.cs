@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using System;
 using System.Collections.Generic;
@@ -17,7 +17,7 @@ namespace QuestingBots.Utils.Benchmarking
         private static Dictionary<MethodBase, Benchmark> _activeBenchmarks = new Dictionary<MethodBase, Benchmark>();
         private static List<BenchmarkResult> _results = new List<BenchmarkResult>();
 
-        public static double GetOverallElapsedTime() => _overallStopwatch.ElapsedMillisecondsAsDouble();
+        public static double GetOverallElapsedTime() => _overallStopwatch.Elapsed.TotalMilliseconds;
         public static long GetCurrentlyAllocatedMemory() => Profiler.GetTotalAllocatedMemoryLong();
 
         public static bool IsBenchmarkRunning(MethodBase method)
@@ -91,18 +91,18 @@ namespace QuestingBots.Utils.Benchmarking
 
             if (QuestingBotsPluginConfig.EnableBenchmarking.Value && (_results.Count > 0))
             {
-                Singleton<LoggingUtil>.Instance.LogDebug("Writing benchmarking log file...");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Writing benchmarking log file...");
 
                 string logText = CreateBenchmarkingLogText();
                 string locationId = Singleton<GameWorld>.Instance.GetComponent<Components.LocationData>().CurrentLocation.Id;
 
-                string filename = Singleton<LoggingUtil>.Instance.LoggingPath
+                string filename = QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LoggingPath
                     + locationId.Replace(" ", "")
                     + "_"
                     + timestamp
                     + "_benchmarking.csv";
 
-                Singleton<LoggingUtil>.Instance.CreateLogFile("benchmarking", filename, logText);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.CreateLogFile("benchmarking", filename, logText);
             }
 
             _results.Clear();

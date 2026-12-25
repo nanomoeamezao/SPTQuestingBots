@@ -1,8 +1,10 @@
-﻿using Comfort.Common;
+using QuestingBots.BehaviorExtensions;
+using QuestingBots.Components.Spawning;
+using Comfort.Common;
 using EFT;
 using QuestingBots.Components;
 using QuestingBots.Utils;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -22,33 +24,52 @@ namespace QuestingBots.Patches
         [PatchPostfix]
         protected static void PatchPostfix()
         {
-            if (Singleton<GameWorld>.Instance.gameObject.TryGetComponent(out Components.LocationData oldLocationData))
+            var world = Singleton<GameWorld>.Instance;
+            if (world == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError("There is already a LocationData component added to the current GameWorld instance.");
+                ManagedSingleton<LoggingUtil>.Instance.LogError("Could not initialize Questing Bots without a game world");
                 return;
             }
 
-            Singleton<GameWorld>.Instance.gameObject.GetOrAddComponent<Components.LocationData>();
-            GetOrAddCommonGameWorldComponents();
-
-            if (Singleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns.DelayGameStartUntilBotGenFinishes)
+            var manager = world.gameObject.GetOrAddManagedComponent<BotGenerationManager>();
+            if (manager.SchedulerInitialized)
             {
-                Spawning.GameStartPatch.DelayGameStart();
+                return;
+            }
 
-                if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
+            try
+            {
+                var location = world.gameObject.GetOrAddManagedComponent<LocationData>();
+                if (!location.IsInitialized)
                 {
-                    Singleton<LoggingUtil>.Instance.LogInfo("Delaying the game start until bot generation finishes...");
+                    throw new InvalidOperationException(location.InitializationError ?? "Questing Bots location data was not initialized");
                 }
+
+                GetOrAddCommonGameWorldComponents();
+                var spawnSettings = ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.BotSpawns;
+                if (spawnSettings.Enabled)
+                {
+                    BotGenerator.RunBotGenerationTasks(manager, location);
+                    if (spawnSettings.DelayGameStartUntilBotGenFinishes)
+                    {
+                        Spawning.GameStartPatch.DelayGameStart();
+                    }
+                }
+            }
+            catch (Exception exception)
+            {
+                manager.FailSchedulerStartup(exception);
+                ManagedSingleton<LoggingUtil>.Instance.LogError(exception.ToString());
             }
         }
 
         public static void GetOrAddCommonGameWorldComponents()
         {
-            Singleton<GameWorld>.Instance.gameObject.GetOrAddComponent<DebugData>();
-            Singleton<GameWorld>.Instance.gameObject.GetOrAddComponent<PathRenderer>();
+            Singleton<GameWorld>.Instance.gameObject.GetOrAddManagedComponent<DebugData>();
+            Singleton<GameWorld>.Instance.gameObject.GetOrAddManagedComponent<PathRenderer>();
 
-            PlayerData playerData = Singleton<GameWorld>.Instance.gameObject.GetOrAddComponent<PlayerData>();
-            Singleton<PlayerData>.Create(playerData);
+            PlayerData playerData = Singleton<GameWorld>.Instance.gameObject.GetOrAddManagedComponent<PlayerData>();
+            QuestingBots.Utils.ManagedSingleton<PlayerData>.Create(playerData);
         }
     }
 }

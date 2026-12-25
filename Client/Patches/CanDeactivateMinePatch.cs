@@ -1,8 +1,8 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.Helpers;
 using QuestingBots.Utils;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -74,7 +74,7 @@ namespace QuestingBots.Patches
         {
             if (!lastUpdateInfoForBotOwners.ContainsKey(botOwner))
             {
-                Singleton<LoggingUtil>.Instance.LogError("CanDeactivateMinePatch LastUpdateInfo not set for " + botOwner.GetText());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("CanDeactivateMinePatch LastUpdateInfo not set for " + botOwner.GetText());
                 return true;
             }
 
@@ -83,7 +83,7 @@ namespace QuestingBots.Patches
 
         private static bool HasCompletePath(BotBewarePlantedMine __instance)
         {
-            NavMeshPathStatus pathStatus = BotPathingHelpers.CreatePathSegment(__instance._owner.Position, __instance.DeactivatingPlace.Pos, out Vector3[] corners);
+            NavMeshPathStatus pathStatus = BotPathingHelpers.CreatePathSegment(__instance._owner.Position, __instance.DeactivatingPlace.MidPosition, out Vector3[] corners);
             return pathStatus == NavMeshPathStatus.PathComplete;
         }
 

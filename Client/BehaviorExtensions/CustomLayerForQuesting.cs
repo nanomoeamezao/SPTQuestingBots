@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.Controllers;
 using QuestingBots.Helpers;
@@ -26,7 +26,7 @@ namespace QuestingBots.BehaviorExtensions
                 if (_objectiveManager == null)
                 {
                     string errorMessage = this.GetType().Name + ": Could not get BotObjectiveManager for " + BotOwner.GetText();
-                    //Singleton<LoggingUtil>.Instance.LogError(errorMessage);
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(errorMessage);
                     throw new InvalidOperationException(errorMessage);
                 }
 

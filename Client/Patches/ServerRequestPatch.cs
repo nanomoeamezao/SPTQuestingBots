@@ -1,60 +1,49 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
+extern alias GameJson;
+
+using System;
 using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
-using Newtonsoft.Json;
-using SPT.Reflection.Patching;
-using QuestingBots.Helpers;
 using EFT;
+using GameJson::Newtonsoft.Json.Linq;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using QuestingBots.Helpers;
+using SPTushonka.Reflection.Patching;
 
 namespace QuestingBots.Patches
 {
     internal class ServerRequestPatch : ModulePatch
     {
-        private static readonly string botGenerationEndpoint = "/client/game/bot/generate";
+        private const string BotGenerationEndpoint = "/client/game/bot/generate";
 
         protected override MethodBase GetTargetMethod()
         {
-            return typeof(BackendRequestParams).GetMethod(nameof(BackendRequestParams.CreateFromLegacyParams), BindingFlags.Public | BindingFlags.Static);
+            return typeof(BackendRequestParams).GetMethod(nameof(BackendRequestParams.CreateFromLegacyParams), new[] { typeof(SendRequest) })!;
         }
 
         [PatchPrefix]
         protected static void PatchPrefix(ref SendRequest legacyParams)
         {
-            if (!legacyParams.Url.EndsWith(botGenerationEndpoint))
+            if (!legacyParams.Url.EndsWith(BotGenerationEndpoint, StringComparison.Ordinal))
             {
                 return;
             }
 
-            BotGenerateRequestParams<List<CountTypeBotWave>> originalParams = (BotGenerateRequestParams<List<CountTypeBotWave>>)legacyParams.Params;
-            AddPScavFlagsToWaves(originalParams.conditions, RaidHelpers.ShouldSpawnPScavByChance());
-        }
-
-        private static void AddPScavFlagsToWaves(List<CountTypeBotWave> waves, bool generatePScav)
-        {
-            for (int i = 0; i < waves.Count; i++)
+            string original = GameJson::Newtonsoft.Json.JsonConvert.SerializeObject(legacyParams.Params, EftJsonConverters.SerializerSettings);
+            var request = Newtonsoft.Json.Linq.JObject.Parse(original);
+            if (request["conditions"] is not Newtonsoft.Json.Linq.JArray conditions)
             {
-                CountTypeBotWave originalWave = waves[i];
-                waves[i] = new WaveInfoWithPScavFlag(
-                    originalWave,
-                    generatePScav && (originalWave.Role == WildSpawnType.assault || originalWave.Role == WildSpawnType.assaultGroup)
-                );
+                return;
             }
-        }
 
-        internal class WaveInfoWithPScavFlag : CountTypeBotWave
-        {
-            [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-            [JsonProperty("GeneratePScav")]
-            public bool GeneratePScav;
-
-            public WaveInfoWithPScavFlag(CountTypeBotWave original, bool generatePScav = false) : base(original.Limit, original.Role, original.Difficulty)
+            bool generate = RaidHelpers.ShouldSpawnPScavByChance();
+            foreach (Newtonsoft.Json.Linq.JObject condition in conditions)
             {
-                GeneratePScav = generatePScav;
+                string? role = (condition["Role"] ?? condition["role"])?.ToString();
+                condition["GeneratePScav"] = generate && Enum.TryParse(role, true, out WildSpawnType type)
+                    && type is WildSpawnType.assault or WildSpawnType.assaultGroup;
             }
+
+            legacyParams.Params = GameJson::Newtonsoft.Json.Linq.JObject.Parse(request.ToString(Formatting.None));
         }
     }
 }

@@ -1,111 +1,49 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
-
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>netstandard2.1</TargetFramework>
-    <RootNamespace>$(AssemblyTitle)</RootNamespace>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
-    <Version>$(Version)</Version>
-    <AssemblyVersion>$(Version)</AssemblyVersion>
-    <FileVersion>$(Version)</FileVersion>
-    <PackageLicenseFile>LICENSE.txt</PackageLicenseFile>
-    <RepositoryUrl>$(GithubRepoPath)</RepositoryUrl>
-    <Authors>$(Authors)</Authors>
-    <Title>$(AssemblyName)</Title>
+    <Spt5ModulesDir Condition="'$(Spt5ModulesDir)' == ''">$(Spt5GameDir)/BepInEx/plugins/sptushonka</Spt5ModulesDir>
+    <Spt5BigBrainDll Condition="'$(Spt5BigBrainDll)' == ''">$(Spt5GameDir)/BepInEx/plugins/DrakiaXYZ-BigBrain.dll</Spt5BigBrainDll>
   </PropertyGroup>
-
-	<ItemGroup>
-		<Reference Include="0Harmony">
-			<HintPath>..\..\..\BepInEx\core\0Harmony.dll</HintPath>
-		</Reference>
-		<Reference Include="Assembly-CSharp">
-			<HintPath>..\..\..\EscapeFromTarkov_Data\Managed\Assembly-CSharp.dll</HintPath>
-		</Reference>
-		<Reference Include="BepInEx">
-			<HintPath>..\..\..\BepInEx\core\BepInEx.dll</HintPath>
-		</Reference>
-		<Reference Include="Comfort">
-			<HintPath>..\..\..\EscapeFromTarkov_Data\Managed\Comfort.dll</HintPath>
-		</Reference>
-		<Reference Include="Comfort.Unity">
-			<HintPath>..\..\..\EscapeFromTarkov_Data\Managed\Comfort.Unity.dll</HintPath>
-		</Reference>
-		<Reference Include="CommonExtensions, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-			<SpecificVersion>False</SpecificVersion>
-			<HintPath>..\..\..\EscapeFromTarkov_Data\Managed\CommonExtensions.dll</HintPath>
-		</Reference>
-		<Reference Include="DissonanceVoip">
-			<HintPath>..\..\..\EscapeFromTarkov_Data\Managed\DissonanceVoip.dll</HintPath>
-		</Reference>
-		<Reference Include="DrakiaXYZ-BigBrain">
-		  <HintPath>..\Dependencies\DrakiaXYZ-BigBrain.dll</HintPath>
-		</Reference>
-		<Reference Include="ItemComponent.Types">
-			<HintPath>..\..\..\EscapeFromTarkov_Data\Managed\ItemComponent.Types.dll</HintPath>
-		</Reference>
-		<Reference Include="Newtonsoft.Json, Version=13.0.1.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed, processorArchitecture=MSIL">
-			<SpecificVersion>False</SpecificVersion>
-			<HintPath>..\..\..\EscapeFromTarkov_Data\Managed\Newtonsoft.Json.dll</HintPath>
-		</Reference>
-		<Reference Include="Sirenix.Serialization, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-			<SpecificVersion>False</SpecificVersion>
-			<HintPath>..\..\..\EscapeFromTarkov_Data\Managed\Sirenix.Serialization.dll</HintPath>
-		</Reference>
-		<Reference Include="spt-common">
-			<HintPath>..\..\..\BepInEx\plugins\spt\spt-common.dll</HintPath>
-		</Reference>
-		<Reference Include="spt-custom">
-			<HintPath>..\..\..\BepInEx\plugins\spt\spt-custom.dll</HintPath>
-		</Reference>
-		<Reference Include="spt-prepatch">
-			<HintPath>..\..\..\BepInEx\patchers\spt-prepatch.dll</HintPath>
-		</Reference>
-		<Reference Include="spt-reflection">
-			<HintPath>..\..\..\BepInEx\plugins\spt\spt-reflection.dll</HintPath>
-		</Reference>
-		<Reference Include="spt-singleplayer">
-			<HintPath>..\..\..\BepInEx\plugins\spt\spt-singleplayer.dll</HintPath>
-		</Reference>
-		<Reference Include="Unity.Postprocessing.Runtime">
-			<HintPath>..\..\..\EscapeFromTarkov_Data\Managed\Unity.Postprocessing.Runtime.dll</HintPath>
-		</Reference>
-		<Reference Include="Unity.TextMeshPro">
-			<HintPath>..\..\..\EscapeFromTarkov_Data\Managed\Unity.TextMeshPro.dll</HintPath>
-		</Reference>
-		<Reference Include="UnityEngine">
-			<HintPath>..\..\..\EscapeFromTarkov_Data\Managed\UnityEngine.dll</HintPath>
-		</Reference>
-		<Reference Include="UnityEngine.AIModule">
-			<HintPath>..\..\..\EscapeFromTarkov_Data\Managed\UnityEngine.AIModule.dll</HintPath>
-		</Reference>
-		<Reference Include="UnityEngine.CoreModule">
-			<HintPath>..\..\..\EscapeFromTarkov_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
-		</Reference>
-		<Reference Include="UnityEngine.IMGUIModule">
-			<HintPath>..\..\..\EscapeFromTarkov_Data\Managed\UnityEngine.IMGUIModule.dll</HintPath>
-		</Reference>
-		<Reference Include="UnityEngine.PhysicsModule, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-			<SpecificVersion>False</SpecificVersion>
-			<HintPath>..\..\..\EscapeFromTarkov_Data\Managed\UnityEngine.PhysicsModule.dll</HintPath>
-		</Reference>
-		<Reference Include="UnityEngine.TextRenderingModule">
-			<HintPath>..\..\..\EscapeFromTarkov_Data\Managed\UnityEngine.TextRenderingModule.dll</HintPath>
-		</Reference>
-		<Reference Include="UnityEngine.UI">
-			<HintPath>..\..\..\EscapeFromTarkov_Data\Managed\UnityEngine.UI.dll</HintPath>
-		</Reference>
-	</ItemGroup>
-	<ItemGroup>
-	  <None Include="..\Shared\LICENSE.txt">
-	    <Pack>True</Pack>
-	    <PackagePath>\</PackagePath>
-	  </None>
-	</ItemGroup>
-	<Import Project="..\Shared\QuestingBots-Shared.projitems" Label="Shared" />
-	<Target Name="PostBuild" AfterTargets="PostBuildEvent">
-	  <Exec Command="powershell.exe -ExecutionPolicy Bypass -NoProfile -NonInteractive -File &quot;$(ProjectDir)CopyFilesAfterBuild.ps1&quot; -modName &quot;$(AssemblyTitle)&quot; -configuration &quot;$(Configuration)&quot; -relPathToSptInstall &quot;$(RelativePathToRootSPTInstall)&quot;" />
-	</Target>
-	<Target Name="PreBuild" BeforeTargets="PreBuildEvent">
-	  <Exec Command="powershell.exe -ExecutionPolicy Bypass -NoProfile -NonInteractive -File &quot;$(ProjectDir)..\Shared\UpdateModInfoBeforeBuild.ps1&quot; -guid &quot;$(SPTGUID)&quot; -modName &quot;$(AssemblyTitle)&quot; -author &quot;$(Authors)&quot; -modVersion &quot;$(Version)&quot; -sptVersion &quot;$(SPTVersion)&quot; -relPathToSptInstall &quot;$(RelativePathToRootSPTInstall)&quot;" />
-	</Target>
-
+  <ItemGroup>
+    <AssemblyMetadata Include="SPTVersion" Value="5.0.0" />
+    <LoaderAssembly Include="0Harmony;BepInEx.Core;BepInEx.Unity.IL2CPP;BepInEx.Unity.Common;Il2CppInterop.Runtime;SemanticVersioning" />
+    <GameAssembly Include="Assembly-CSharp;Assembly-CSharp-firstpass;BSG.GameSettings;CoreServices;bsg.console.core;Comfort;Comfort.Unity;CommonExtensions;DependencyManager;Diz.Binding;Diz.Jobs;Diz.Resources;DissonanceVoip;Il2Cppmscorlib;Il2CppSystem;Il2CppSystem.Core;ItemComponent.Types;NetworkPackets;PlayerEnums;PerfectCulling.Runtime;Sirenix.Serialization;Utils;Unity.Collections;Unity.TextMeshPro;UnityEngine.AIModule;UnityEngine.AnimationModule;UnityEngine.AssetBundleModule;UnityEngine.AudioModule;UnityEngine.CoreModule;UnityEngine.IMGUIModule;UnityEngine.MathematicsModule;UnityEngine.InputLegacyModule;UnityEngine.PhysicsModule;UnityEngine.TextRenderingModule;UnityEngine.UI" />
+    <SptAssembly Include="SPTushonka.Common;SPTushonka.Core;SPTushonka.Custom;SPTushonka.Debugging;SPTushonka.Reflection;SPTushonka.SinglePlayer" />
+    <Reference Include="@(LoaderAssembly)">
+      <HintPath>$(Spt5GameDir)/BepInEx/core/%(Identity).dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="@(GameAssembly)">
+      <HintPath>$(Spt5GameDir)/BepInEx/interop/%(Identity).dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="@(SptAssembly)">
+      <HintPath>$(Spt5ModulesDir)/%(Identity).dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="DrakiaXYZ-BigBrain">
+      <HintPath>$(Spt5BigBrainDll)</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>$(Spt5GameDir)/BepInEx/interop/Newtonsoft.Json.dll</HintPath>
+      <Aliases>GameJson</Aliases>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="QuestingBots.Json">
+      <HintPath>$(QuestingBotsJsonDll)</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+  <Import Project="../Shared/QuestingBots-Shared.projitems" Label="Shared" />
+  <Target Name="ValidateSpt5References" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(Spt5GameDir)' == '' or !$([System.IO.Path]::IsPathRooted('$(Spt5GameDir)'))"
+           Text="Pass an absolute Spt5GameDir containing the SPT 5 Interop reference set." />
+    <ItemGroup>
+      <MissingSpt5Reference Include="@(Reference)" Condition="!Exists('%(Reference.HintPath)')" />
+    </ItemGroup>
+    <Error Condition="'@(MissingSpt5Reference)' != ''"
+           Text="Missing SPT 5 references: @(MissingSpt5Reference->'%(HintPath)', ', ')" />
+  </Target>
 </Project>

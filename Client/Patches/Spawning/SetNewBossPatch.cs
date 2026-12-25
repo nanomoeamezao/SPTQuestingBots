@@ -1,14 +1,10 @@
-﻿using Comfort.Common;
 using EFT;
 using QuestingBots.Helpers;
 using QuestingBots.Utils;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace QuestingBots.Patches.Spawning
 {
@@ -16,35 +12,35 @@ namespace QuestingBots.Patches.Spawning
     {
         protected override MethodBase GetTargetMethod()
         {
-            return typeof(BossGroup).GetMethod(nameof(BossGroup.OnBossDead), BindingFlags.Public | BindingFlags.Instance);
+            return typeof(BossGroup).GetMethod(nameof(BossGroup.RemoveBoss), BindingFlags.Public | BindingFlags.Instance);
         }
 
         [PatchPrefix]
-        protected static void PatchPrefix(BossGroup __instance, BotOwner boss, List<BotOwner> followers, BotOwner ____boss)
+        protected static void PatchPrefix(BossGroup __instance, IBotOwner boss, out List<BotOwner>? __state)
         {
-            foreach (BotOwner follower in followers)
+            __state = null;
+            if (boss == null || __instance._boss?.Pointer != boss.Pointer || __instance._members == null)
+                return;
+
+            __state = new List<BotOwner>();
+            foreach (var member in __instance._members)
             {
-                follower.BotFollower.BossToFollow = null;
+                if (member == null || member.Pointer == boss.Pointer || member.IsDead)
+                    continue;
+                __state.Add(member);
+                if (member.BotFollower?.BossToFollow?.Player() is { } leader && leader.Pointer == __instance._boss.GetPlayer?.Pointer)
+                    member.BotFollower.BossToFollow = null;
             }
         }
 
         [PatchPostfix]
-        protected static void PatchPostfix(BossGroup __instance, BotOwner boss, List<BotOwner> followers, ref BotOwner ____boss)
+        protected static void PatchPostfix(BossGroup __instance, IBotOwner boss, List<BotOwner>? __state)
         {
-            ____boss = null!;
-
-            foreach (BotOwner follower in followers)
-            {
-                if (follower.Boss.IamBoss && (follower.Profile.Id != boss.Profile.Id))
-                {
-                    ____boss = follower;
-                }
-            }
-
-            if ((____boss == null) && (followers.Count > 1))
-            {
-                Singleton<LoggingUtil>.Instance.LogWarning("Could not find a new boss to replace " + boss.GetText());
-            }
+            if (__state == null || (__instance._boss != null && __instance._boss.Pointer != boss.Pointer))
+                return;
+            __instance._boss = __state.Find(member => !member.IsDead && member.Boss?.IamBoss == true);
+            if (__instance._boss == null && __state.Count > 1)
+                ManagedSingleton<LoggingUtil>.Instance.LogWarning("Could not find a new boss to replace " + boss.TryCast<BotOwner>()?.GetText());
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -66,7 +66,7 @@ namespace QuestingBots.Helpers
             Item keyItem = Singleton<ItemFactory>.Instance.CreateItem(MongoID.Generate(true), worldInteractiveObject.KeyId, null);
             if (keyItem == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Cannot create key for " + worldInteractiveObject.Id);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot create key for " + worldInteractiveObject.Id);
                 return null!;
             }
 
@@ -85,16 +85,16 @@ namespace QuestingBots.Helpers
             // distance. This is to force the bot to close the door from inside of its current room.
             Vector3 possibleInteractionPosition = door.transform.position;
             Vector3 vectorToBot = (startingPosition - possibleInteractionPosition).normalized;
-            possibleInteractionPosition += new Vector3(0, Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.DoorApproachPositionSearchOffset, 0);
-            possibleInteractionPosition += vectorToBot * Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.DoorApproachPositionSearchRadius;
+            possibleInteractionPosition += new Vector3(0, QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.DoorApproachPositionSearchOffset, 0);
+            possibleInteractionPosition += vectorToBot * QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.UnlockingDoors.DoorApproachPositionSearchRadius;
 
             // Determine the NavMesh position to which the bot should go in order to unlock the door. This is based on the possible interaction
             // position defined above. 
-            float searchRadius = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.QuestGeneration.NavMeshSearchDistanceSpawn;
+            float searchRadius = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.QuestGeneration.NavMeshSearchDistanceSpawn;
             Vector3? navMeshPosition = Singleton<GameWorld>.Instance.GetComponent<Components.LocationData>().FindNearestNavMeshPosition(possibleInteractionPosition, searchRadius);
             if (navMeshPosition == null)
             {
-                if (Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled && Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowDoorInteractionTestPoints)
+                if (QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled && QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowDoorInteractionTestPoints)
                 {
                     DebugHelpers.DrawPositionOutline(possibleInteractionPosition, Color.yellow, searchRadius);
                 }
@@ -103,7 +103,7 @@ namespace QuestingBots.Helpers
             }
             else
             {
-                if (Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled && Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowDoorInteractionTestPoints)
+                if (QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled && QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowDoorInteractionTestPoints)
                 {
                     DebugHelpers.DrawPositionOutline(navMeshPosition.Value, Color.green);
                 }
@@ -142,8 +142,8 @@ namespace QuestingBots.Helpers
             }
             catch (Exception e)
             {
-                Singleton<LoggingUtil>.Instance.LogError(e.Message);
-                Singleton<LoggingUtil>.Instance.LogError(e.StackTrace);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(e.Message);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(e.StackTrace);
 
                 throw;
             }
@@ -182,7 +182,7 @@ namespace QuestingBots.Helpers
 
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                 {
-                    Singleton<LoggingUtil>.Instance.LogInfo(botOwner.GetText() + " is " + interactionTypeText + " " + worldInteractiveObject.GetType().Name + " " + worldInteractiveObject.Id + "...");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(botOwner.GetText() + " is " + interactionTypeText + " " + worldInteractiveObject.GetType().Name + " " + worldInteractiveObject.Id + "...");
                 }
 
                 // StartDoorInteraction worked by itself in SPT-AKI 3.7.6, but starting in 3.8.0, doors would "break" without 
@@ -191,8 +191,8 @@ namespace QuestingBots.Helpers
             }
             catch (Exception e)
             {
-                Singleton<LoggingUtil>.Instance.LogError(e.Message);
-                Singleton<LoggingUtil>.Instance.LogError(e.StackTrace);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(e.Message);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError(e.StackTrace);
 
                 throw;
             }
@@ -227,7 +227,7 @@ namespace QuestingBots.Helpers
 
         private static void RaiseUnlockEvent(this InteractionResult interactionResult, CommandStatus command, Player player)
         {
-            UnlockResult? unlockInteractionResult = interactionResult as UnlockResult;
+            UnlockResult? unlockInteractionResult = interactionResult.TryCast<UnlockResult>();
             if (unlockInteractionResult == null)
             {
                 return;
@@ -250,7 +250,7 @@ namespace QuestingBots.Helpers
 
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                 {
-                    Singleton<LoggingUtil>.Instance.LogInfo("Forcing WorldInteractiveObject " + obj.Id + " to be " + desiredDoorState + "...");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Forcing WorldInteractiveObject " + obj.Id + " to be " + desiredDoorState + "...");
                 }
 
                 obj.SetDoorState(desiredDoorState);

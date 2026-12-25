@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using EFT.Interactive;
 using EFT.Quests;
@@ -50,17 +50,17 @@ namespace QuestingBots.Helpers
 
         public static bool ValidateQuestFiles(string locationId)
         {
-            IEnumerable<BotQuest> quests = Singleton<ConfigUtil>.Instance.GetCustomQuests(locationId);
+            IEnumerable<BotQuest> quests = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.GetCustomQuests(locationId);
 
             if (!quests.Any())
             {
-                Singleton<LoggingUtil>.Instance.LogWarningToServerConsole("Could not find any non-EFT quests for " + locationId);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarningToServerConsole("Could not find any non-EFT quests for " + locationId);
                 return false;
             }
 
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestGeneration))
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("Found " + quests.Count() + " non-EFT quests for " + locationId);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Found " + quests.Count() + " non-EFT quests for " + locationId);
             }
 
             return true;
@@ -118,10 +118,10 @@ namespace QuestingBots.Helpers
                 {
                     // Get the ID of the item used for the quest, if applicable
                     string target = "";
-                    ConditionFindItem? conditionFindItem = condition as ConditionFindItem;
-                    if (conditionFindItem != null)
+                    ConditionFindItem? conditionFindItem = condition.TryCast<ConditionFindItem>();
+                    if (conditionFindItem?.target is { Length: > 0 })
                     {
-                        target = conditionFindItem.target[0];
+                        target = conditionFindItem.target[0] ?? "";
                     }
                     if (target == "")
                     {
@@ -154,60 +154,60 @@ namespace QuestingBots.Helpers
                     Collider? itemCollider = item.GetComponent<Collider>();
                     if (itemCollider == null)
                     {
-                        Singleton<LoggingUtil>.Instance.LogError("Quest item " + item.Item.LocalizedName() + " has no collider");
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Quest item " + item.Item.LocalizedName() + " has no collider");
                         continue;
                     }
 
                     Vector3 itemPosition = itemCollider.bounds.center;
                     string doorIDToUnlock = "";
                     Models.SerializableVector3 interactionPositionForDoorToUnlock = null!;
-                    if (Singleton<ConfigUtil>.Instance.ZoneAndItemPositions.ContainsKey(target))
+                    if (QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.ZoneAndItemPositions.ContainsKey(target))
                     {
                         // Check if a specific position should be used for bots to get the item
-                        if (Singleton<ConfigUtil>.Instance.ZoneAndItemPositions[target].Position != null)
+                        if (QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.ZoneAndItemPositions[target].Position != null)
                         {
-                            itemPosition = Singleton<ConfigUtil>.Instance.ZoneAndItemPositions[target].Position.ToUnityVector3();
+                            itemPosition = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.ZoneAndItemPositions[target].Position.ToUnityVector3();
 
                             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestGeneration))
                             {
-                                Singleton<LoggingUtil>.Instance.LogInfo("Using override position for " + item.Item.LocalizedName());
+                                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Using override position for " + item.Item.LocalizedName());
                             }
                         }
 
                         // Check if bots should open a specific door to get the item
-                        if (Singleton<ConfigUtil>.Instance.ZoneAndItemPositions[target].MustUnlockNearbyDoor)
+                        if (QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.ZoneAndItemPositions[target].MustUnlockNearbyDoor)
                         {
-                            IEnumerable<WorldInteractiveObject> matchingWorldInteractiveObjects = locationData.FindAllWorldInteractiveObjectsNearPosition(itemPosition, Singleton<ConfigUtil>.Instance.ZoneAndItemPositions[target].NearbyDoorSearchRadius);
+                            IEnumerable<WorldInteractiveObject> matchingWorldInteractiveObjects = locationData.FindAllWorldInteractiveObjectsNearPosition(itemPosition, QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.ZoneAndItemPositions[target].NearbyDoorSearchRadius);
 
                             int matchingDoorCount = matchingWorldInteractiveObjects.Count();
                             if (matchingDoorCount == 0)
                             {
-                                Singleton<LoggingUtil>.Instance.LogInfo("Cannot find any doors to unlock for item " + item.Item.LocalizedName() + " for quest " + quest.GetName());
+                                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Cannot find any doors to unlock for item " + item.Item.LocalizedName() + " for quest " + quest.GetName());
                             }
                             if (matchingDoorCount > 1)
                             {
-                                Singleton<LoggingUtil>.Instance.LogInfo("Found too many doors to unlock for item " + item.Item.LocalizedName() + " for quest " + quest.GetName());
+                                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Found too many doors to unlock for item " + item.Item.LocalizedName() + " for quest " + quest.GetName());
                             }
                             if (matchingDoorCount == 1)
                             {
                                 doorIDToUnlock = matchingWorldInteractiveObjects.First().Id;
-                                interactionPositionForDoorToUnlock = Singleton<ConfigUtil>.Instance.ZoneAndItemPositions[target].NearbyDoorInteractionPosition;
+                                interactionPositionForDoorToUnlock = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.ZoneAndItemPositions[target].NearbyDoorInteractionPosition;
 
                                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestGeneration))
                                 {
-                                    Singleton<LoggingUtil>.Instance.LogDebug("WorldInteractiveObject " + doorIDToUnlock + " must be unlocked for item " + item.Item.LocalizedName() + " for quest " + quest.GetName());
+                                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("WorldInteractiveObject " + doorIDToUnlock + " must be unlocked for item " + item.Item.LocalizedName() + " for quest " + quest.GetName());
                                 }
                             }
                         }
                     }
 
                     // Try to find the nearest NavMesh position next to the quest item.
-                    Vector3? navMeshTargetPoint = locationData.FindNearestNavMeshPosition(itemPosition, Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.QuestGeneration.NavMeshSearchDistanceItem);
+                    Vector3? navMeshTargetPoint = locationData.FindNearestNavMeshPosition(itemPosition, QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.QuestGeneration.NavMeshSearchDistanceItem);
                     if (!navMeshTargetPoint.HasValue)
                     {
-                        Singleton<LoggingUtil>.Instance.LogError("Cannot find NavMesh point for quest item " + item.Item.LocalizedName());
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot find NavMesh point for quest item " + item.Item.LocalizedName());
 
-                        if (Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled && Singleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowZoneOutlines)
+                        if (QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.Enabled && QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Debug.ShowZoneOutlines)
                         {
                             Vector3[] itemPositionOutline = DebugHelpers.GetSpherePoints(item.transform.position, 0.5f, 10);
                             Models.Pathing.PathVisualizationData itemPositionSphere = new Models.Pathing.PathVisualizationData("QuestItem_" + item.Item.LocalizedName(), itemPositionOutline, Color.red);
@@ -225,7 +225,7 @@ namespace QuestingBots.Helpers
 
                     if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestGeneration))
                     {
-                        Singleton<LoggingUtil>.Instance.LogDebug("Found " + item.Item.LocalizedName() + " for quest " + quest.GetName());
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Found " + item.Item.LocalizedName() + " for quest " + quest.GetName());
                     }
                 }
             }
@@ -240,54 +240,46 @@ namespace QuestingBots.Helpers
 
             List<string> zoneIDs = new List<string>();
 
-            ConditionZone? conditionZone = condition as ConditionZone;
-            if (conditionZone != null)
+            ConditionZone? conditionZone = condition.TryCast<ConditionZone>();
+            if (conditionZone?.zoneIds is { } zoneTargets)
             {
-                zoneIDs.Add(conditionZone.zoneId);
+                zoneIDs.AddRange(zoneTargets);
             }
 
-            ConditionLeaveItemAtLocation? conditionLeaveItemAtLocation = condition as ConditionLeaveItemAtLocation;
-            if (conditionLeaveItemAtLocation != null)
-            {
-                zoneIDs.Add(conditionLeaveItemAtLocation.zoneId);
-            }
 
-            ConditionPlaceBeacon? conditionPlaceBeacon = condition as ConditionPlaceBeacon;
-            if (conditionPlaceBeacon != null)
-            {
-                zoneIDs.Add(conditionPlaceBeacon.zoneId);
-            }
-
-            ConditionLaunchFlare? conditionLaunchFlare = condition as ConditionLaunchFlare;
+            ConditionLaunchFlare? conditionLaunchFlare = condition.TryCast<ConditionLaunchFlare>();
             if (conditionLaunchFlare != null)
             {
                 zoneIDs.Add(conditionLaunchFlare.zoneID);
             }
 
-            ConditionVisitPlace? conditionVisitPlace = condition as ConditionVisitPlace;
+            ConditionVisitPlace? conditionVisitPlace = condition.TryCast<ConditionVisitPlace>();
             if (conditionVisitPlace != null)
             {
                 zoneIDs.Add(conditionVisitPlace.target);
             }
 
-            ConditionInZone? conditionInZone = condition as ConditionInZone;
-            if (conditionInZone != null)
+            ConditionInZone? conditionInZone = condition.TryCast<ConditionInZone>();
+            if (conditionInZone?.zoneIds is { } inZoneTargets)
             {
-                zoneIDs.AddRange(conditionInZone.zoneIds);
+                zoneIDs.AddRange(inZoneTargets);
             }
 
-            ConditionCounterCreator? conditionCounterCreator = condition as ConditionCounterCreator;
-            if (conditionCounterCreator != null)
+            ConditionCounterCreator? conditionCounterCreator = condition.TryCast<ConditionCounterCreator>();
+            if (conditionCounterCreator?.Conditions is { } counterConditions)
             {
-                foreach (Condition childCondition in conditionCounterCreator.Conditions)
+                foreach (Condition childCondition in counterConditions)
                 {
                     zoneIDs.AddRange(childCondition.getAllZoneIDs());
                 }
             }
 
-            foreach (Condition childCondition in condition.ChildConditions)
+            if (condition.ChildConditions is { } childConditions)
             {
-                zoneIDs.AddRange(childCondition.getAllZoneIDs());
+                foreach (Condition childCondition in childConditions)
+                {
+                    zoneIDs.AddRange(childCondition.getAllZoneIDs());
+                }
             }
 
             IEnumerable<string> zoneIDsDistinct = zoneIDs.Distinct();
@@ -304,8 +296,8 @@ namespace QuestingBots.Helpers
                 return plantTimeForCondition[condition];
             }
 
-            ConditionLeaveItemAtLocation? conditionLeaveItemAtLocation = condition as ConditionLeaveItemAtLocation;
-            if (conditionLeaveItemAtLocation?.zoneId == zoneID)
+            ConditionLeaveItemAtLocation? conditionLeaveItemAtLocation = condition.TryCast<ConditionLeaveItemAtLocation>();
+            if (conditionLeaveItemAtLocation?.zoneIds is { Length: > 0 } && conditionLeaveItemAtLocation.ContainsZone(zoneID))
             {
                 if (conditionLeaveItemAtLocation.plantTime > 0)
                 {
@@ -332,8 +324,8 @@ namespace QuestingBots.Helpers
                 return beaconTimeForCondition[condition];
             }
 
-            ConditionPlaceBeacon? conditionLeaveItemAtLocation = condition as ConditionPlaceBeacon;
-            if (conditionLeaveItemAtLocation?.zoneId == zoneID)
+            ConditionPlaceBeacon? conditionLeaveItemAtLocation = condition.TryCast<ConditionPlaceBeacon>();
+            if (conditionLeaveItemAtLocation?.zoneIds is { Length: > 0 } && conditionLeaveItemAtLocation.ContainsZone(zoneID))
             {
                 if (conditionLeaveItemAtLocation.plantTime > 0)
                 {
@@ -373,10 +365,10 @@ namespace QuestingBots.Helpers
 
         private static T recursiveConditionSearch<T>(this Condition condition, string zoneID, Func<Condition, string, T> searchMethod)
         {
-            ConditionCounterCreator? conditionCounterCreator = condition as ConditionCounterCreator;
-            if (conditionCounterCreator != null)
+            ConditionCounterCreator? conditionCounterCreator = condition.TryCast<ConditionCounterCreator>();
+            if (conditionCounterCreator?.Conditions is { } counterConditions)
             {
-                foreach (Condition childCondition in conditionCounterCreator.Conditions)
+                foreach (Condition childCondition in counterConditions)
                 {
                     T value = searchMethod(childCondition, zoneID);
                     if (value != null)
@@ -386,12 +378,15 @@ namespace QuestingBots.Helpers
                 }
             }
 
-            foreach (Condition childCondition in condition.ChildConditions)
+            if (condition.ChildConditions is { } childConditions)
             {
-                T value = searchMethod(childCondition, zoneID);
-                if (value != null)
+                foreach (Condition childCondition in childConditions)
                 {
-                    return value;
+                    T value = searchMethod(childCondition, zoneID);
+                    if (value != null)
+                    {
+                        return value;
+                    }
                 }
             }
 

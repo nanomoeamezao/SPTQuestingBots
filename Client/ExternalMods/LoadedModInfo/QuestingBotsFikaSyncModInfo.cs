@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT.Communications;
 using QuestingBots.Utils;
 using System;
@@ -26,7 +26,7 @@ namespace QuestingBots.ExternalMods.LoadedModInfo
             }
 
             NotificationManager.DisplayWarningNotification(IncompatibilityMessage, EFT.Communications.ENotificationDurationType.Long);
-            Singleton<LoggingUtil>.Instance.LogErrorToServerConsole(IncompatibilityMessage);
+            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogErrorToServerConsole(IncompatibilityMessage);
             return false;
         }
 

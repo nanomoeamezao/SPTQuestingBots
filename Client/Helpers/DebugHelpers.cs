@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.BotLogic.BotMonitor;
 using QuestingBots.BotLogic.HiveMind;
@@ -158,18 +158,18 @@ namespace QuestingBots.Helpers
 
         public static Color GetDebugColor(this IBotDebugInfoSource debugInfoSource)
         {
-            if (!Singleton<PlayerData>.Instantiated)
+            if (!QuestingBots.Utils.ManagedSingleton<PlayerData>.Instantiated)
             {
                 return Color.white;
             }
 
-            Player? botPlayer = Singleton<PlayerData>.Instance.GetPlayer(debugInfoSource.NetId);
+            Player? botPlayer = QuestingBots.Utils.ManagedSingleton<PlayerData>.Instance.GetPlayer(debugInfoSource.NetId);
             if ((botPlayer == null) || !botPlayer.HealthController.IsAlive)
             {
                 return Color.white;
             }
 
-            Player? myPlayer = Singleton<PlayerData>.Instance.GetMyPlayer();
+            Player? myPlayer = QuestingBots.Utils.ManagedSingleton<PlayerData>.Instance.GetMyPlayer();
             if (myPlayer == null)
             {
                 return Color.white;
@@ -204,21 +204,20 @@ namespace QuestingBots.Helpers
 
         public static bool CanDisplayDebugData(this IBotDebugInfoSource debugInfoSource, BepInEx.Configuration.ConfigEntry<QuestingBotType> config)
         {
-            if (!Singleton<PlayerData>.Instantiated)
+            if (config.Value == 0 || !QuestingBots.Utils.ManagedSingleton<PlayerData>.Instantiated)
             {
                 return false;
             }
 
-            Player? botPlayer = Singleton<PlayerData>.Instance.GetPlayer(debugInfoSource.NetId);
+            Player? botPlayer = QuestingBots.Utils.ManagedSingleton<PlayerData>.Instance.GetPlayer(debugInfoSource.NetId);
             if (botPlayer == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Cannot get position for bot with NetId=" + debugInfoSource.NetId);
                 return false;
             }
 
             // Check if filter not empty (no filter), and bot is not included in the filter
-            string botName = Singleton<PlayerData>.Instance.GetBotNameText(botPlayer);
-            if (!DebugData.BotFilter.IsNullOrEmpty() && !DebugData.BotFilter.Contains(botName))
+            string botName = QuestingBots.Utils.ManagedSingleton<PlayerData>.Instance.GetBotNameText(botPlayer);
+            if (DebugData.BotFilter.Count != 0 && !DebugData.BotFilter.Contains(botName))
             {
                 return false;
             }

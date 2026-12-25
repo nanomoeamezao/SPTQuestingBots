@@ -1,10 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using EFT;
 using EFT.Game.Spawning;
 using Comfort.Common;
@@ -20,7 +20,7 @@ namespace QuestingBots.Patches.Spawning.Advanced
         }
 
         [PatchPostfix]
-        protected static void PatchPostfix(BotZone botZone, BotCreationData data, bool withCheckMinMax, bool newWave, List<ISpawnPoint> pointsToSpawn, bool forcedSpawn)
+        protected static void PatchPostfix(BotCreationData data)
         {
             if (!QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
             {
@@ -28,7 +28,7 @@ namespace QuestingBots.Patches.Spawning.Advanced
             }
 
             IEnumerable<string> botData = data.Profiles.Select(p => "[" + p.Info.Settings.Role.ToString() + " " + p.GetCorrectedNickname() + "]");
-            Singleton<LoggingUtil>.Instance.LogInfo("Trying to spawn wave with: " + string.Join(", ", botData) + "...");
+            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Trying to spawn wave with: " + string.Join(", ", botData) + "...");
         }
     }
 }

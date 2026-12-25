@@ -1,6 +1,6 @@
-﻿using EFT;
+using EFT;
 using QuestingBots.Controllers;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -15,7 +15,7 @@ namespace QuestingBots.Patches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return typeof(BotOwner).GetMethod("method_10", BindingFlags.Public | BindingFlags.Instance);
+            return typeof(BotOwner).GetMethod(nameof(BotOwner.Activate), Type.EmptyTypes)!;
         }
 
         [PatchPostfix]

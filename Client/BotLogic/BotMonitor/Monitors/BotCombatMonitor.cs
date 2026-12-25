@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.BotLogic.HiveMind;
 using QuestingBots.Configuration;
@@ -19,8 +19,8 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
     {
         public bool IsInCombat { get; private set; } = false;
 
-        private MinMaxConfig minMaxSearchTimeAfterCombat = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.SearchTimeAfterCombat.PrioritizedQuesting;
-        private double searchTimeAfterCombat = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.SearchTimeAfterCombat.PrioritizedQuesting.Min;
+        private MinMaxConfig minMaxSearchTimeAfterCombat = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.SearchTimeAfterCombat.PrioritizedQuesting;
+        private double searchTimeAfterCombat = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.SearchTimeAfterCombat.PrioritizedQuesting.Min;
         private System.Random random = new System.Random();
 
         public BotCombatMonitor(BotOwner _botOwner) : base(_botOwner) { }
@@ -45,11 +45,11 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
                 if (!IsInCombat)
                 {
                     searchTimeAfterCombat = updateSearchTimeAfterCombat();
-                    //Singleton<LoggingUtil>.Instance.LogInfo("Bot " + BotOwner.GetText() + " will spend " + searchTimeAfterCombat + " seconds searching for enemies after combat ends..");
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Bot " + BotOwner.GetText() + " will spend " + searchTimeAfterCombat + " seconds searching for enemies after combat ends..");
 
                     if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                     {
-                        //Singleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " wants to fight " + BotOwner.Memory.GoalEnemy?.Nickname ?? "[NOBODY]");
+                        //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " wants to fight " + BotOwner.Memory.GoalEnemy?.Nickname ?? "[NOBODY]");
                     }
                 }
 
@@ -60,7 +60,7 @@ namespace QuestingBots.BotLogic.BotMonitor.Monitors
             {
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                 {
-                    //Singleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " is no longer fighting");
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Bot " + BotOwner.GetText() + " is no longer fighting");
                 }
             }
 

@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using QuestingBots.BehaviorExtensions;
 using QuestingBots.BotLogic.BotMonitor;
@@ -67,7 +67,7 @@ namespace QuestingBots.BotLogic.Objective
             float pauseRequestTime = getPauseRequestTime();
             if (pauseRequestTime > 0)
             {
-                //Singleton<LoggingUtil>.Instance.LogInfo("Pausing layer for " + pauseRequestTime + "s...");
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Pausing layer for " + pauseRequestTime + "s...");
                 return pauseLayer(pauseRequestTime);
             }
 
@@ -140,10 +140,10 @@ namespace QuestingBots.BotLogic.Objective
                 return true;
             }
 
-            float minRegroupTime = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.MinRegroupTime;
+            float minRegroupTime = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.MinRegroupTime;
             if (PreviousState && (PreviousAction == BotActionType.BossRegroup) && (LogicActiveTime < minRegroupTime))
             {
-                //`Singleton<LoggingUtil>.Instance.LogDebug("Keeping " + BotOwner.GetText() + " in BossRegroup because the layer has only been active for " + LogicActiveTime + "s");
+                //`QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Keeping " + BotOwner.GetText() + " in BossRegroup because the layer has only been active for " + LogicActiveTime + "s");
                 return true;
             }
 
@@ -167,7 +167,7 @@ namespace QuestingBots.BotLogic.Objective
             {
                 message += " Following: " + Math.Round(questingMonitor.FollowerDistanceRangeFollowing.Min, 2) + "-" + Math.Round(questingMonitor.FollowerDistanceRangeFollowing.Max, 2);
             }
-            Singleton<LoggingUtil>.Instance.LogDebug(message);
+            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug(message);
         }
 
         private bool shouldWaitForGroupInCover()
@@ -178,12 +178,12 @@ namespace QuestingBots.BotLogic.Objective
                 return false;
             }
 
-            if (followerDistanceRange.Min < Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.Nearest)
+            if (followerDistanceRange.Min < QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.Nearest)
             {
                 return true;
             }
 
-            if (_isWaitingInCover && (followerDistanceRange.Min < Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.Furthest))
+            if (_isWaitingInCover && (followerDistanceRange.Min < QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.Furthest))
             {
                 return true;
             }

@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using Diz.Jobs;
 using Diz.Utils;
 using EFT;
@@ -22,7 +22,7 @@ namespace QuestingBots.Controllers
     public static class BotJobAssignmentController
     {
         private static System.Random random = new System.Random();
-        private static CoroutineExtensions.EnumeratorWithTimeLimit enumeratorWithTimeLimit = new CoroutineExtensions.EnumeratorWithTimeLimit(Singleton<ConfigUtil>.Instance.CurrentConfig.MaxCalcTimePerFrame);
+        private static CoroutineExtensions.EnumeratorWithTimeLimit enumeratorWithTimeLimit = new CoroutineExtensions.EnumeratorWithTimeLimit(QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.MaxCalcTimePerFrame);
         private static List<BotQuest> allQuests = new List<BotQuest>();
         private static Dictionary<string, List<BotJobAssignment>> botJobAssignments = new Dictionary<string, List<BotJobAssignment>>();
 
@@ -70,20 +70,20 @@ namespace QuestingBots.Controllers
                 objective.UpdateQuestObjectiveStepNumbers();
             }
 
-            if (quest.IsCamping && (Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.DesirabilityCampingMultiplier != 1))
+            if (quest.IsCamping && (QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.DesirabilityCampingMultiplier != 1))
             {
-                float newDesirability = quest.Desirability * Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.DesirabilityCampingMultiplier;
+                float newDesirability = quest.Desirability * QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.DesirabilityCampingMultiplier;
 
-                Singleton<LoggingUtil>.Instance.LogInfo("Adjusting desirability of camping quest " + quest.ToString() + " from " + quest.Desirability + " to " + newDesirability);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Adjusting desirability of camping quest " + quest.ToString() + " from " + quest.Desirability + " to " + newDesirability);
 
                 quest.Desirability = newDesirability;
             }
 
-            if (quest.IsSniping && (Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.DesirabilitySnipingMultiplier != 1))
+            if (quest.IsSniping && (QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.DesirabilitySnipingMultiplier != 1))
             {
-                float newDesirability = quest.Desirability * Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.DesirabilitySnipingMultiplier;
+                float newDesirability = quest.Desirability * QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.DesirabilitySnipingMultiplier;
 
-                Singleton<LoggingUtil>.Instance.LogInfo("Adjusting desirability of sniping quest " + quest.ToString() + " from " + quest.Desirability + " to " + newDesirability);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Adjusting desirability of sniping quest " + quest.ToString() + " from " + quest.Desirability + " to " + newDesirability);
 
                 quest.Desirability = newDesirability;
             }
@@ -108,7 +108,7 @@ namespace QuestingBots.Controllers
                 {
                     if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestGeneration))
                     {
-                        Singleton<LoggingUtil>.Instance.LogDebug("Changing MaxRaidET of " + quest.ToString() + " from " + quest.MaxRaidET + "s to " + newMaxRaidET + "s");
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Changing MaxRaidET of " + quest.ToString() + " from " + quest.MaxRaidET + "s to " + newMaxRaidET + "s");
                     }
 
                     quest.MaxRaidET = newMaxRaidET;
@@ -117,7 +117,7 @@ namespace QuestingBots.Controllers
 
             IEnumerable<BotOwner> eligibleBotOwners = Singleton<IBotGame>.Instance.BotsController.Bots.BotOwners
                 .WhereNonAlloc(bot => !bot.HasAQuestingBoss() && bot.IsAllowedToQuest())
-                .Randomize();
+                .Shuffle();
 
             foreach (BotOwner bot in eligibleBotOwners)
             {
@@ -178,15 +178,15 @@ namespace QuestingBots.Controllers
                             .Where(p => p.HasValue)
                             .Any(position => Singleton<GameWorld>.Instance.GetComponent<LocationData>().IsPointOnLightkeeperIsland(position));
 
-                        if (visitsIsland && !Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.LightkeeperIslandQuests.Enabled)
+                        if (visitsIsland && !QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuests.LightkeeperIslandQuests.Enabled)
                         {
                             if (quest.TryRemoveObjective(objective) && QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestGeneration))
                             {
-                                Singleton<LoggingUtil>.Instance.LogInfo("Removing quest objective on Lightkeeper island: " + objective + " for quest " + quest);
+                                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Removing quest objective on Lightkeeper island: " + objective + " for quest " + quest);
                             }
                             else
                             {
-                                Singleton<LoggingUtil>.Instance.LogError("Could not remove quest objective on Lightkeeper island: " + objective + " for quest " + quest);
+                                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Could not remove quest objective on Lightkeeper island: " + objective + " for quest " + quest);
                             }
                         }
                     }
@@ -203,11 +203,11 @@ namespace QuestingBots.Controllers
                         {
                             if (quest.TryRemoveObjective(objective) && QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestGeneration))
                             {
-                                Singleton<LoggingUtil>.Instance.LogInfo("Removing quest objective on Scav island: " + objective + " for quest " + quest);
+                                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Removing quest objective on Scav island: " + objective + " for quest " + quest);
                             }
                             else
                             {
-                                Singleton<LoggingUtil>.Instance.LogError("Could not remove quest objective on Scav island: " + objective + " for quest " + quest);
+                                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Could not remove quest objective on Scav island: " + objective + " for quest " + quest);
                             }
                         }
                     }
@@ -215,7 +215,7 @@ namespace QuestingBots.Controllers
                     // If there are no remaining objectives, remove the quest too
                     if (quest.NumberOfObjectives == 0)
                     {
-                        Singleton<LoggingUtil>.Instance.LogInfo("Removing quest with no valid objectives: " + quest + "...");
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Removing quest with no valid objectives: " + quest + "...");
                         allQuests.Remove(quest);
                     }
                 }
@@ -323,7 +323,7 @@ namespace QuestingBots.Controllers
                 }
             }
 
-            //Singleton<LoggingUtil>.Instance.LogInfo("Bots doing " + quest.ToString() + ": " + num);
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Bots doing " + quest.ToString() + ": " + num);
             return num;
         }
 
@@ -555,20 +555,20 @@ namespace QuestingBots.Controllers
             // Check if the bot is eligible to do the quest
             if (!quest.CanAssignBot(bot))
             {
-                //Singleton<LoggingUtil>.Instance.LogInfo("Cannot assign " + bot.GetText() + " to quest " + quest.ToString());
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Cannot assign " + bot.GetText() + " to quest " + quest.ToString());
                 return false;
             }
 
             // Ensure the bot can do at least one of the objectives
             if (!quest.CanAssignAnObjectiveToBot(bot))
             {
-                //Singleton<LoggingUtil>.Instance.LogInfo("Cannot assign " + bot.GetText() + " to any objectives in quest " + quest.ToString());
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Cannot assign " + bot.GetText() + " to any objectives in quest " + quest.ToString());
                 return false;
             }
 
             if (quest.HasBotBeingDoingQuestTooLong(bot, out double? time) && (time != null))
             {
-                //Singleton<LoggingUtil>.Instance.LogInfo(bot.GetText() + " has been doing quest " + quest.ToString() + " for " + time + "s");
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(bot.GetText() + " has been doing quest " + quest.ToString() + " for " + time + "s");
                 return false;
             }
 
@@ -578,7 +578,7 @@ namespace QuestingBots.Controllers
                 return true;
             }
 
-            //Singleton<LoggingUtil>.Instance.LogInfo(bot.GetText() + " has no remaining objectives for quest " + quest.ToString());
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(bot.GetText() + " has no remaining objectives for quest " + quest.ToString());
 
             // Check if enough time has elasped from the bot's last assignment in the quest
             if (quest.TryArchiveIfBotCanRepeat(bot))
@@ -610,14 +610,14 @@ namespace QuestingBots.Controllers
             }
 
             double? timeSinceQuestEnded = quest.ElapsedTimeWhenLastEndedForBot(bot);
-            if (!timeSinceQuestEnded.HasValue || (timeSinceQuestEnded < Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.RepeatQuestDelay))
+            if (!timeSinceQuestEnded.HasValue || (timeSinceQuestEnded < QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.RepeatQuestDelay))
             {
                 return false;
             }
 
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
             {
-                Singleton<LoggingUtil>.Instance.LogInfo(bot.GetText() + " is now allowed to repeat quest " + quest.ToString());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(bot.GetText() + " is now allowed to repeat quest " + quest.ToString());
             }
 
             foreach (BotJobAssignment assignment in botJobAssignments[bot.Profile.Id])
@@ -687,7 +687,7 @@ namespace QuestingBots.Controllers
         public static bool HasBotBeingDoingQuestTooLong(this BotQuest quest, BotOwner bot, out double? time)
         {
             time = quest.ElapsedTimeSinceBotStarted(bot);
-            if (time.HasValue && (time >= Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxTimePerQuest))
+            if (time.HasValue && (time >= QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxTimePerQuest))
             {
                 return true;
             }
@@ -723,7 +723,7 @@ namespace QuestingBots.Controllers
 
         public static void Register(this BotJobAssignment assignment)
         {
-            //Singleton<LoggingUtil>.Instance.LogDebug("Registered assignment " + assignment.ToString() + " for " + assignment.BotOwner.GetText());
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Registered assignment " + assignment.ToString() + " for " + assignment.BotOwner.GetText());
 
             assignment.BotOwner.InitializeBotJobAssignmentsList();
             botJobAssignments[assignment.BotOwner.Profile.Id].Add(assignment);
@@ -757,7 +757,7 @@ namespace QuestingBots.Controllers
             IEnumerable<BotJobAssignment> assignments = bot.GetCompletedOrAchivedQuests();
 
             return assignments
-                .Distinct(a => a.QuestAssignment)
+                .DistinctBy(a => a.QuestAssignment)
                 .Count();
         }
 
@@ -766,23 +766,23 @@ namespace QuestingBots.Controllers
             IEnumerable<BotJobAssignment> assignments = bot.GetCompletedOrAchivedQuests();
 
             return assignments
-                .Distinct(a => a.QuestAssignment)
+                .DistinctBy(a => a.QuestAssignment)
                 .Where(a => a.QuestAssignment.IsEFTQuest)
                 .Count();
         }
 
         public static void WriteQuestLogFile(long timestamp)
         {
-            if (!Singleton<ConfigUtil>.Instance.CurrentConfig.IsDebugEnabled())
+            if (!QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.IsDebugEnabled())
             {
                 return;
             }
 
-            Singleton<LoggingUtil>.Instance.LogDebug("Writing quest log file...");
+            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Writing quest log file...");
 
             if (allQuests.Count == 0)
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("No quests to log.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("No quests to log.");
                 return;
             }
 
@@ -812,27 +812,27 @@ namespace QuestingBots.Controllers
 
             string locationId = Singleton<GameWorld>.Instance.GetComponent<Components.LocationData>().CurrentLocation.Id;
 
-            string filename = Singleton<LoggingUtil>.Instance.LoggingPath
+            string filename = QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LoggingPath
                 + locationId.Replace(" ", "")
                 + "_"
                 + timestamp
                 + "_quests.csv";
 
-            Singleton<LoggingUtil>.Instance.CreateLogFile("quest", filename, sb.ToString());
+            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.CreateLogFile("quest", filename, sb.ToString());
         }
 
         public static void WriteBotJobAssignmentLogFile(long timestamp)
         {
-            if (!Singleton<ConfigUtil>.Instance.CurrentConfig.IsDebugEnabled())
+            if (!QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.IsDebugEnabled())
             {
                 return;
             }
 
-            Singleton<LoggingUtil>.Instance.LogDebug("Writing bot job assignment log file...");
+            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Writing bot job assignment log file...");
 
             if (botJobAssignments.Count == 0)
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("No bot job assignments to log.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("No bot job assignments to log.");
                 return;
             }
 
@@ -874,13 +874,13 @@ namespace QuestingBots.Controllers
 
             string locationId = Singleton<GameWorld>.Instance.GetComponent<Components.LocationData>().CurrentLocation.Id;
 
-            string filename = Singleton<LoggingUtil>.Instance.LoggingPath
+            string filename = QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LoggingPath
                 + locationId.Replace(" ", "")
                 + "_"
                 + timestamp
                 + "_assignments.csv";
 
-            Singleton<LoggingUtil>.Instance.CreateLogFile("bot job assignment", filename, sb.ToString());
+            QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.CreateLogFile("bot job assignment", filename, sb.ToString());
         }
 
         public static IEnumerable<JobAssignment> CreateAllPossibleJobAssignments()
@@ -918,7 +918,7 @@ namespace QuestingBots.Controllers
                     Vector3? firstStepPosition = objective.GetFirstStepPosition();
                     if (!firstStepPosition.HasValue)
                     {
-                        Singleton<LoggingUtil>.Instance.LogError("First step position for " + objective + " in " + quest + " is null");
+                        QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("First step position for " + objective + " in " + quest + " is null");
                         continue;
                     }
 
@@ -939,7 +939,7 @@ namespace QuestingBots.Controllers
             BotObjectiveManager? botObjectiveManager = bot.GetObjectiveManager();
             if (botObjectiveManager == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError($"Cannot retrieve the objective manager for {bot.GetText()}");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError($"Cannot retrieve the objective manager for {bot.GetText()}");
                 return;
             }
 
@@ -953,11 +953,11 @@ namespace QuestingBots.Controllers
             {
                 if (botObjectiveManager.TryChangeObjective())
                 {
-                    Singleton<LoggingUtil>.Instance.LogWarning("Selected new quest for " + bot.GetText() + " because it has too many followers for its previous quest");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Selected new quest for " + bot.GetText() + " because it has too many followers for its previous quest");
                 }
                 else
                 {
-                    Singleton<LoggingUtil>.Instance.LogError("Cannot select new quest for " + bot.GetText() + ". It has too many followers for quest " + botObjectiveManager.CurrentAssignment.QuestAssignment.ToString());
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot select new quest for " + bot.GetText() + ". It has too many followers for quest " + botObjectiveManager.CurrentAssignment.QuestAssignment.ToString());
                 }
             }
         }

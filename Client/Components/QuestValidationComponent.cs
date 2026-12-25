@@ -1,71 +1,49 @@
-﻿using Comfort.Common;
-using EFT;
-using JsonType;
 using QuestingBots.Helpers;
 using QuestingBots.Utils;
 using System;
-using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
 using UnityEngine;
 
 namespace QuestingBots.Components
 {
     public class QuestValidationComponent : MonoBehaviour
     {
-        private static string[] ignoredLocations = new string[1] { "Terminal" };
+        public QuestValidationComponent(IntPtr pointer) : base(pointer) { }
 
-        private bool questsValidated = false;
+        private bool questsValidated;
 
         protected void Update()
         {
-            if (questsValidated || !Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.Enabled)
+            if (questsValidated || !ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.Enabled)
             {
                 return;
             }
-
-            if (Singleton<GameWorld>.Instantiated)
-            {
-                Singleton<LoggingUtil>.Instance.LogErrorToServerConsole("Could not validate quest files");
-
-                questsValidated = true;
-            }
-
-            if (!TarkovApplication.Exist(out TarkovApplication tarkovApplication))
-            {
-                throw new InvalidOperationException("Could not retrieve TarkovApplication");
-            }
-
-            LocationSettings? locationSettings = tarkovApplication.GetClientBackEndSession()?.LocationSettings;
-            if (locationSettings == null)
-            {
-                return;
-            }
-
-            validateAllQuestFiles(locationSettings);
 
             questsValidated = true;
-        }
-
-        private void validateAllQuestFiles(LocationSettings locationSettings)
-        {
-            bool allValidated = true;
-
-            foreach (LocationSettings.Location location in locationSettings.locations.Values)
+            var logger = ManagedSingleton<LoggingUtil>.Instance;
+            try
             {
-                if (!location.Enabled || ignoredLocations.Contains(location.Id))
+                string[] maps = ManagedSingleton<ConfigUtil>.Instance.GetQuestMapIds().ToArray();
+                if (maps.Length == 0)
                 {
-                    continue;
+                    logger.LogErrorToServerConsole($"Could not find quest files under {LoggingUtil.PluginDirectory}");
+                    return;
                 }
 
-                allValidated &= QuestHelpers.ValidateQuestFiles(location.Id);
-            }
+                bool allValidated = true;
+                foreach (string map in maps)
+                {
+                    allValidated &= QuestHelpers.ValidateQuestFiles(map);
+                }
 
-            if (allValidated)
+                if (allValidated)
+                {
+                    logger.LogInfoToServerConsole($"Validated quest file structure for {maps.Length} maps");
+                }
+            }
+            catch (Exception exception)
             {
-                Singleton<LoggingUtil>.Instance.LogInfoToServerConsole("Validated all quest files");
+                logger.LogErrorToServerConsole($"Could not validate quest files under {LoggingUtil.PluginDirectory}: {exception.Message}");
             }
         }
     }

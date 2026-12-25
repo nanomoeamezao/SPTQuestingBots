@@ -1,4 +1,4 @@
-﻿using EFT.GameTriggers;
+using EFT.GameTriggers;
 using QuestingBots.Models;
 using System;
 using System.Collections.Generic;
@@ -16,7 +16,7 @@ namespace QuestingBots.Utils
 
         private AccessToolsLazyLoadField<HandlerPlaySoundAdvanced, string> handlerPlaySoundAdvancedPlayTrigger;
 
-        private AccessToolsLazyLoadField<HandlerTriggerState, string[]> handlerTriggerStateControlledTriggerId;
+        private AccessToolsLazyLoadField<HandlerTriggerState, Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStringArray> handlerTriggerStateControlledTriggerId;
 
         private AccessToolsLazyLoadField<HandlerEffect, HandlerEffect.EffectsSet> handlerEffectEffects;
 
@@ -30,7 +30,7 @@ namespace QuestingBots.Utils
 
             handlerPlaySoundAdvancedPlayTrigger = new AccessToolsLazyLoadField<HandlerPlaySoundAdvanced, string>("_playTriggerId", "");
 
-            handlerTriggerStateControlledTriggerId = new AccessToolsLazyLoadField<HandlerTriggerState, string[]>("_controlledTriggerId", Array.Empty<string>());
+            handlerTriggerStateControlledTriggerId = new AccessToolsLazyLoadField<HandlerTriggerState, Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStringArray>("_controlledTriggerId", Array.Empty<string>());
 
             handlerEffectEffects = new AccessToolsLazyLoadField<HandlerEffect, HandlerEffect.EffectsSet>("_effects", new HandlerEffect.EffectsSet());
 

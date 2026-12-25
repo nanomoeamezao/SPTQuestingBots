@@ -1,4 +1,5 @@
-﻿using Comfort.Common;
+using QuestingBots.BehaviorExtensions;
+using Comfort.Common;
 using EFT;
 using QuestingBots.BotLogic.BotMonitor;
 using QuestingBots.BotLogic.BotMonitor.Monitors;
@@ -23,6 +24,8 @@ namespace QuestingBots.Components
 {
     public class BotObjectiveManager : BehaviorExtensions.MonoBehaviourDelayedUpdate
     {
+        public BotObjectiveManager(IntPtr pointer) : base(pointer) { }
+
         public bool IsInitialized { get; private set; } = false;
         public bool HasInitialQuestBeenSelected { get; private set; } = false;
         public bool IsQuestingAllowed { get; private set; } = false;
@@ -69,7 +72,7 @@ namespace QuestingBots.Components
         public float DistanceFromLastObjective => (lastAssignment?.Position != null) ? Vector3.Distance(lastAssignment.Position.Value, botOwner.Position) : float.MaxValue;
 
         public bool IsCloseToObjective(float distance) => DistanceToObjective <= distance;
-        public bool IsCloseToObjective() => IsCloseToObjective(Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotSearchDistances.OjectiveReachedIdeal);
+        public bool IsCloseToObjective() => IsCloseToObjective(QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotSearchDistances.OjectiveReachedIdeal);
 
         public void StartJobAssigment() => CurrentAssignment?.Start();
         
@@ -96,12 +99,46 @@ namespace QuestingBots.Components
 
             base.UpdateInterval = 200;
             botOwner = _botOwner;
+            botOwner.OnIPlayerDeadOrUnspawn += RemoveForPlayer;
 
             // Override the EFT distance that makes bots "avoid danger" when the BTR is near
-            float newAvoidBtrRadiusSqr = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BTRRunDistance * Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BTRRunDistance;
+            float newAvoidBtrRadiusSqr = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BTRRunDistance * QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BTRRunDistance;
             botOwner.Settings.FileSettings.Mind.AVOID_BTR_RADIUS_SQR = newAvoidBtrRadiusSqr;
 
-            StartCoroutine(createComponents());
+            this.StartManagedCoroutine(createComponents());
+        }
+
+        private void RemoveForPlayer(IPlayer player)
+        {
+            if (player?.ProfileId == botOwner.ProfileId)
+            {
+                botOwner.RemoveObjectiveManager();
+            }
+        }
+
+        internal void Retire()
+        {
+            enabled = false;
+            StopAllCoroutines();
+            IsQuestingAllowed = false;
+            IsInitialized = false;
+            HasInitialQuestBeenSelected = false;
+            if (botOwner != null)
+            {
+                botOwner.OnIPlayerDeadOrUnspawn -= RemoveForPlayer;
+                BotJobAssignmentController.FailAllJobAssignmentsForBot(botOwner.ProfileId);
+                if (botOwner.GetPlayer != null)
+                {
+                    foreach (var monitor in botOwner.GetPlayer.gameObject.GetComponents<BotLogic.LogicLayerMonitor>())
+                    {
+                        BotObjectiveManagerFactory.DestroyBotComponent(monitor);
+                    }
+                }
+            }
+
+            BotObjectiveManagerFactory.DestroyBotComponent(IdentityData);
+            BotObjectiveManagerFactory.DestroyBotComponent(QuestSelector);
+            BotObjectiveManagerFactory.DestroyBotComponent(BotMonitor);
         }
 
         private IEnumerator createComponents()
@@ -196,15 +233,15 @@ namespace QuestingBots.Components
                 return;
             }
 
-            if (botOwner.NumberOfConsecutiveFailedAssignments() >= Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.MaxCount)
+            if (botOwner.NumberOfConsecutiveFailedAssignments() >= QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.StuckBotDetection.MaxCount)
             {
-                Singleton<LoggingUtil>.Instance.LogWarning(botOwner.GetText() + " has failed too many consecutive assignments and is no longer allowed to quest.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning(botOwner.GetText() + " has failed too many consecutive assignments and is no longer allowed to quest.");
                 botOwner.Mover.Stop();
                 IsQuestingAllowed = false;
                 return;
             }
 
-            //Singleton<LoggingUtil>.Instance.LogDebug("Refreshing job assignment for " + botOwner.GetText());
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Refreshing job assignment for " + botOwner.GetText());
             QuestSelector.RefreshJobAssignment();
         }
 
@@ -223,7 +260,7 @@ namespace QuestingBots.Components
             IsQuestingAllowed = IdentityData.BotType.AllowsQuesting();
             if (IdentityData.BotType == EBotType.Undetermined)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Could not determine bot type for " + botOwner.GetText() + " (Brain type: " + botOwner.Brain.BaseBrain.ShortName() + ")");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Could not determine bot type for " + botOwner.GetText() + " (Brain type: " + botOwner.Brain.BaseBrain.ShortName() + ")");
             }
 
             if (IsQuestingAllowed)
@@ -258,7 +295,7 @@ namespace QuestingBots.Components
             {
                 if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
                 {
-                    Singleton<LoggingUtil>.Instance.LogInfo("Bot " + botOwner.GetText() + " is pausing " + CurrentAssignment.ToString());
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Bot " + botOwner.GetText() + " is pausing " + CurrentAssignment.ToString());
                 }
 
                 CurrentAssignment.Inactivate();
@@ -270,23 +307,23 @@ namespace QuestingBots.Components
 
             if (CurrentAssignment == null)
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Bot " + botOwner.GetText() + " was given a null job assignment");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Bot " + botOwner.GetText() + " was given a null job assignment");
             }
             else if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("Bot " + botOwner.GetText() + " is now doing " + CurrentAssignment.ToString());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Bot " + botOwner.GetText() + " is now doing " + CurrentAssignment.ToString());
             }
 
             if ((lastAssignment != null) && QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
             {
-                Singleton<LoggingUtil>.Instance.LogDebug("Bot " + botOwner.GetText() + " was previously doing " + lastAssignment.ToString());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogDebug("Bot " + botOwner.GetText() + " was previously doing " + lastAssignment.ToString());
             }
 
             //double? timeSinceBotStartedQuest = lastAssignment.QuestAssignment.ElapsedTimeSinceBotStarted(bot);
             //double? timeSinceBotLastFinishedQuest = lastAssignment.QuestAssignment.ElapsedTimeWhenLastEndedForBot(bot);
             //string startedTimeText = timeSinceBotStartedQuest.HasValue ? timeSinceBotStartedQuest.Value.ToString() : "N/A";
             //string lastFinishedTimeText = timeSinceBotLastFinishedQuest.HasValue ? timeSinceBotLastFinishedQuest.Value.ToString() : "N/A";
-            //Singleton<LoggingUtil>.Instance.LogInfo("Time since first objective ended: " + startedTimeText + ", Time since last objective ended: " + lastFinishedTimeText);
+            //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Time since first objective ended: " + startedTimeText + ", Time since last objective ended: " + lastFinishedTimeText);
 
             CheckIfQuestAssignmentIsOnLightkeeperIsland();
         }
@@ -305,7 +342,7 @@ namespace QuestingBots.Components
 
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
             {
-                Singleton<LoggingUtil>.Instance.LogInfo(botOwner.GetText() + "'s new quest assignment is on Lightkeeper Island");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(botOwner.GetText() + "'s new quest assignment is on Lightkeeper Island");
             }
         }
 
@@ -313,7 +350,7 @@ namespace QuestingBots.Components
         {
             if (CurrentAssignment == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Cannot complete a null assignment for " + botOwner.GetText());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot complete a null assignment for " + botOwner.GetText());
                 return;
             }
 
@@ -329,7 +366,7 @@ namespace QuestingBots.Components
                 BotObjectiveManager? followerObjectiveManager = follower.GetObjectiveManager();
                 if (followerObjectiveManager == null)
                 {
-                    Singleton<LoggingUtil>.Instance.LogError("Could not get BotObjectiveManager component for follower " + follower.GetText() + " of " + botOwner.GetText());
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Could not get BotObjectiveManager component for follower " + follower.GetText() + " of " + botOwner.GetText());
                     continue;
                 }
 
@@ -348,7 +385,7 @@ namespace QuestingBots.Components
         {
             if (CurrentAssignment == null)
             {
-                Singleton<LoggingUtil>.Instance.LogError("Cannot fail a null assignment for " + botOwner.GetText());
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("Cannot fail a null assignment for " + botOwner.GetText());
                 return;
             }
 
@@ -363,9 +400,9 @@ namespace QuestingBots.Components
             }
 
             double? timeSinceJobEnded = CurrentAssignment?.TimeSinceEnded();
-            if (timeSinceJobEnded.HasValue && (timeSinceJobEnded.Value < Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.MinTimeBetweenSwitchingObjectives))
+            if (timeSinceJobEnded.HasValue && (timeSinceJobEnded.Value < QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.MinTimeBetweenSwitchingObjectives))
             {
-                Singleton<LoggingUtil>.Instance.LogWarning("Could not change the job assignment for " + botOwner.GetText() + " because not enough time has elapsed since it was last updated");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Could not change the job assignment for " + botOwner.GetText() + " because not enough time has elapsed since it was last updated");
                 return false;
             }
 
@@ -390,7 +427,7 @@ namespace QuestingBots.Components
 
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.QuestingActions))
             {
-                Singleton<LoggingUtil>.Instance.LogInfo(botOwner.GetText() + " is no longer allowed to quest.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo(botOwner.GetText() + " is no longer allowed to quest.");
             }
         }
 
@@ -420,19 +457,19 @@ namespace QuestingBots.Components
             {
                 if (DistanceToObjective < QuestingBotsPluginConfig.MinSprintingDistance.Value)
                 {
-                    //Singleton<LoggingUtil>.Instance.LogInfo("Bot " + botOwner.GetText() + " will stop running because it's too close to " + assignment.Position.ToString());
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Bot " + botOwner.GetText() + " will stop running because it's too close to " + assignment.Position.ToString());
                     return false;
                 }
 
                 if (DistanceToObjective < CurrentAssignment.QuestObjectiveAssignment.MaxRunDistance)
                 {
-                    //Singleton<LoggingUtil>.Instance.LogInfo("Bot " + botOwner.GetText() + " will stop running because it's too close to " + assignment.Position.ToString());
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Bot " + botOwner.GetText() + " will stop running because it's too close to " + assignment.Position.ToString());
                     return false;
                 }
 
                 if (!CurrentAssignment.QuestAssignment.CanRunBetweenObjectives && (CurrentAssignment.QuestAssignment.ElapsedTimeWhenLastEndedForBot(botOwner) > 0))
                 {
-                    //Singleton<LoggingUtil>.Instance.LogInfo("Bot " + botOwner.GetText() + " can no longer run for quest " + targetQuest.Name);
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Bot " + botOwner.GetText() + " can no longer run for quest " + targetQuest.Name);
                     return false;
                 }
             }
@@ -441,7 +478,7 @@ namespace QuestingBots.Components
             {
                 if (DistanceFromLastObjective < lastAssignment.QuestObjectiveAssignment.MaxRunDistance)
                 {
-                    //Singleton<LoggingUtil>.Instance.LogInfo("Bot " + botOwner.GetText() + " will stop running because it's too close to its last objective, " + assignment.Position.ToString());
+                    //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Bot " + botOwner.GetText() + " will stop running because it's too close to its last objective, " + assignment.Position.ToString());
                     return false;
                 }
             }

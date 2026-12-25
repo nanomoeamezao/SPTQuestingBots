@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT.Settings;
 using QuestingBots.Utils;
 using System;
@@ -12,7 +12,7 @@ namespace QuestingBots.Helpers
 {
     public static class GameCompatibilityCheckHelper
     {
-        private static readonly string sptCommonAssemblyName = "spt-common";
+        private static readonly string sptCommonAssemblyName = "SPTushonka.Core";
 
         public static string GetSPTVersionString()
         {
@@ -28,7 +28,7 @@ namespace QuestingBots.Helpers
             }
             catch (Exception e)
             {
-                Singleton<LoggingUtil>.Instance.LogError("An exception occurred when getting the SPT version: " + e.Message);
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogError("An exception occurred when getting the SPT version: " + e.Message);
                 return null!;
             }
         }
@@ -53,7 +53,7 @@ namespace QuestingBots.Helpers
             currentVersionString = GetSPTVersionString();
             if (currentVersionString == null)
             {
-                Singleton<LoggingUtil>.Instance.LogErrorToServerConsole("Could not determine the current SPT version.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogErrorToServerConsole("Could not determine the current SPT version.");
                 return false;
             }
 

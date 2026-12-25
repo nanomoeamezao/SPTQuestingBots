@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -46,7 +46,7 @@ namespace QuestingBots.BotLogic.Follow
             CanSprint = IsAllowedToSprint();
 
             // Force the bot to regroup for a certain amount of time after starting this action
-            bool mustRegroup = ActionElpasedTime < Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.MinRegroupTime;
+            bool mustRegroup = ActionElpasedTime < QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.MinRegroupTime;
 
             // Determine where the bot should go
             Vector3? targetLocation = getTargetPosition();
@@ -56,18 +56,18 @@ namespace QuestingBots.BotLogic.Follow
             }
 
             // Check if the bot should continue regrouping
-            float targetDistance = (float)Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.TargetRangeCombat.Min;
+            float targetDistance = (float)QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.TargetRangeCombat.Min;
             if (mustRegroup || Vector3.Distance(BotOwner.Position, targetLocation.Value) > targetDistance)
             {
-                float allowedVariation = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.TargetPositionVariationAllowed;
+                float allowedVariation = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.TargetPositionVariationAllowed;
                 RecalculatePath(targetLocation.Value, allowedVariation, targetDistance, false, out Models.Pathing.BotPathUpdateNeededReason updateReason);
 
                 //Vector3 bossPosition = BotHiveMindMonitor.GetBoss(BotOwner).Position;
-                //Singleton<LoggingUtil>.Instance.LogWarning("Follower " + BotOwner.GetText() + " is regrouping. TimeSinceLastSet=" + ObjectiveManager.BotPath.TimeSinceLastSet + "s, BossPos=" + bossPosition + ", PathTarget=" + ObjectiveManager.BotPath.TargetPosition + ", EFTPathTarget=" + BotOwner.Mover.GetCurrentPathTargetPoint().Value);
+                //QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Follower " + BotOwner.GetText() + " is regrouping. TimeSinceLastSet=" + ObjectiveManager.BotPath.TimeSinceLastSet + "s, BossPos=" + bossPosition + ", PathTarget=" + ObjectiveManager.BotPath.TargetPosition + ", EFTPathTarget=" + BotOwner.Mover.GetCurrentPathTargetPoint().Value);
             }
             else
             {
-                ObjectiveManager.PauseRequest = Singleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.RegroupPauseTime;
+                ObjectiveManager.PauseRequest = QuestingBots.Utils.ManagedSingleton<ConfigUtil>.Instance.CurrentConfig.Questing.BotQuestingRequirements.MaxFollowerDistance.RegroupPauseTime;
             }
 
             // Check if the bot is unable to reach its boss. If so, fall back to the default EFT layer for a bit. 
@@ -75,7 +75,7 @@ namespace QuestingBots.BotLogic.Follow
             {
                 if (!wasStuck)
                 {
-                    Singleton<LoggingUtil>.Instance.LogWarning("Follower " + BotOwner.GetText() + " got stuck while trying to group with its boss");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogWarning("Follower " + BotOwner.GetText() + " got stuck while trying to group with its boss");
                 }
                 wasStuck = true;
 

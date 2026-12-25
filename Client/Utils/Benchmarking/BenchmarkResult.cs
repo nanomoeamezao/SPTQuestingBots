@@ -31,7 +31,7 @@ namespace QuestingBots.Utils.Benchmarking
         {
             if (_elapsedMilliseconds < 0)
             {
-                _elapsedMilliseconds = _benchmarkTimer.ElapsedMillisecondsAsDouble();
+                _elapsedMilliseconds = _benchmarkTimer.Elapsed.TotalMilliseconds;
             }
 
             return _elapsedMilliseconds;

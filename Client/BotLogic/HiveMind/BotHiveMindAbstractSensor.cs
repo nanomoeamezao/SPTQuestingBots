@@ -35,6 +35,8 @@ namespace QuestingBots.BotLogic.HiveMind
             }
         }
 
+        internal virtual void UnregisterBot(BotOwner bot) => botState.Remove(bot);
+
         public bool IsBotRegistered(BotOwner bot)
         {
             if (bot == null)

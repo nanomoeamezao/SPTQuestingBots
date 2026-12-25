@@ -1,17 +1,19 @@
-﻿using System;
+using BepInEx.Unity.IL2CPP.Utils.Collections;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using Comfort.Common;
 using EFT;
 using HarmonyLib;
 using QuestingBots.Components.Spawning;
 using UnityEngine;
 using QuestingBots.Utils;
+using EFT.Communications;
 
 namespace QuestingBots.Patches.Spawning
 {
@@ -21,26 +23,32 @@ namespace QuestingBots.Patches.Spawning
         public static bool IsDelayingGameStart { get; private set; } = false;
 
         private static readonly List<BossLocationSpawn> missedBossWaves = new List<BossLocationSpawn>();
-        private static FieldInfo wavesSpawnScenarioField = null!;
+
 
         protected override MethodBase GetTargetMethod()
         {
-            wavesSpawnScenarioField = AccessTools.Field(typeof(LocalGame), "_wavesSpawnScenario");
-
-            return typeof(BaseLocalGame<EftGamePlayerOwner>).GetMethod("vmethod_5", BindingFlags.Public | BindingFlags.Instance);
+            return AccessTools.Method(typeof(LocalGame), nameof(LocalGame.SessionRun), new[] { typeof(Il2CppSystem.Action) });
         }
 
         [PatchPostfix]
-        protected static void PatchPostfix(ref IEnumerator __result, object __instance)
+        protected static void PatchPostfix(ref Il2CppSystem.Collections.IEnumerator __result, LocalGame __instance)
         {
-            if (!IsDelayingGameStart)
+            var world = Singleton<GameWorld>.Instance;
+            var manager = world?.GetComponent<BotGenerationManager>();
+            if (manager == null || !manager.SchedulerInitialized)
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("The game start is not being delayed");
+                __result = AbortRaidStartup(manager?.SchedulerStartupError ?? "The bot scheduler did not initialize for this game world").WrapToIl2Cpp();
                 return;
             }
 
-            IEnumerator originalEnumeratorWithMessage = addDebugMessageAfterEnumerator(__result, "Original start-game IEnumerator completed");
-            __result = new Models.EnumeratorCollection(originalEnumeratorWithMessage, WaitForBotGenerators());
+            if (!IsDelayingGameStart)
+            {
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("The game start is not being delayed");
+                return;
+            }
+
+            var original = __result;
+            __result = StartAfterBotGeneration(original, manager).WrapToIl2Cpp();
 
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
             {
@@ -59,14 +67,32 @@ namespace QuestingBots.Patches.Spawning
             missedBossWaves.Add(wave);
         }
 
-        private static IEnumerator addDebugMessageAfterEnumerator(IEnumerator enumerator, string message)
+        private static IEnumerator StartAfterBotGeneration(Il2CppSystem.Collections.IEnumerator original, BotGenerationManager manager)
         {
-            yield return enumerator;
-
-            if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
+            yield return WaitForBotGenerators();
+            if (manager == null || !manager.SchedulerInitialized)
             {
-                Singleton<LoggingUtil>.Instance.LogDebug(message);
+                yield break;
             }
+
+            if (BotGenerator.RaidGenerationError is { } error)
+            {
+                yield return AbortRaidStartup(error);
+                yield break;
+            }
+
+            while (original.MoveNext())
+            {
+                yield return original.Current;
+            }
+        }
+
+        private static IEnumerator AbortRaidStartup(string error)
+        {
+            string message = $"Questing Bots stopped raid startup: {error}. Install the matching pair or turn off bot_spawns.enabled and restart both.";
+            ManagedSingleton<LoggingUtil>.Instance.LogError(message);
+            NotificationManager.DisplayWarningNotification(message, ENotificationDurationType.Long);
+            yield break;
         }
 
         public static IEnumerator WaitForBotGenerators(Action? onComplete = null)
@@ -79,7 +105,7 @@ namespace QuestingBots.Patches.Spawning
             {
                 if (!hadToWait)
                 {
-                    Singleton<LoggingUtil>.Instance.LogInfo($"Waiting for {BotGenerator.RemainingBotGenerators} bot generators...");
+                    QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo($"Waiting for {BotGenerator.RemainingBotGenerators} bot generators...");
                 }
                 hadToWait = true;
 
@@ -96,7 +122,7 @@ namespace QuestingBots.Patches.Spawning
 
             if (hadToWait)
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("All bot generators have finished.");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("All bot generators have finished.");
             }
 
             TimeHasComeScreenClassChangeStatusPatch.RestorePreviousStatus();
@@ -107,7 +133,10 @@ namespace QuestingBots.Patches.Spawning
             }
 
             IsDelayingGameStart = false;
-            SpawnMissedBossWaves();
+            if (BotGenerator.RaidGenerationError == null)
+            {
+                SpawnMissedBossWaves();
+            }
 
             onComplete?.Invoke();
         }
@@ -121,7 +150,7 @@ namespace QuestingBots.Patches.Spawning
 
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("Spawning missed boss waves...");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Spawning missed boss waves...");
             }
 
             foreach (BossLocationSpawn missedBossWave in missedBossWaves)
@@ -131,23 +160,16 @@ namespace QuestingBots.Patches.Spawning
 
             if (QuestingBotsPluginConfig.VerboseLogging.Value.HasFlag(VerboseLoggingType.SpawningAndDying))
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("Spawned all missed boss waves");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("Spawned all missed boss waves");
             }
         }
 
-        public static void WriteSpawnMessages(object gameObj)
+        public static void WriteSpawnMessages(LocalGame game)
         {
-            if (gameObj as LocalGame == null)
-            {
-                Singleton<LoggingUtil>.Instance.LogError("Cannot write WavesSpawnScenario spawn messages for the current BaseLocalGame because it is not a LocalGame");
-
-                return;
-            }
-
-            WavesSpawnScenario? wavesSpawnScenario = wavesSpawnScenarioField.GetValue(gameObj) as WavesSpawnScenario;
+            WavesSpawnScenario? wavesSpawnScenario = game._wavesSpawnScenario;
             if (wavesSpawnScenario?.SpawnWaves == null)
             {
-                Singleton<LoggingUtil>.Instance.LogInfo("WavesSpawnScenario has no BotWaveDataClass waves");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo("WavesSpawnScenario has no BotWaveDataClass waves");
 
                 return;
             }
@@ -159,7 +181,7 @@ namespace QuestingBots.Patches.Spawning
                     continue;
                 }
 
-                Singleton<LoggingUtil>.Instance.LogInfo($"BotWaveDataClass at {wave.Time}s: {wave.BotsCount} bots of type {wave.WildSpawnType}");
+                QuestingBots.Utils.ManagedSingleton<LoggingUtil>.Instance.LogInfo($"BotWaveDataClass at {wave.Time}s: {wave.BotsCount} bots of type {wave.WildSpawnType}");
             }
         }
     }

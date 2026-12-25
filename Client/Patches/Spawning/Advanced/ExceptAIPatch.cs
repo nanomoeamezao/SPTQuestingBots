@@ -1,9 +1,9 @@
-﻿using EFT;
+using EFT;
 using EFT.Game.Spawning;
 using QuestingBots.Helpers;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System;
-using System.Collections.Generic;
+using Il2CppSystem.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text;
@@ -19,9 +19,14 @@ namespace QuestingBots.Patches.Spawning.Advanced
         }
 
         [PatchPrefix]
-        protected static bool PatchPrefix(ref IEnumerable<IPlayer>  __result, IEnumerable<IPlayer> persons)
+        protected static bool PatchPrefix(ref IEnumerable<IPlayer> __result, IEnumerable<IPlayer> persons)
         {
-            __result = persons.HumanAndSimulatedPlayers();
+            var filtered = new List<IPlayer>();
+            foreach (var player in persons)
+            {
+                if (player != null && player.ShouldPlayerBeTreatedAsHuman()) filtered.Add(player);
+            }
+            __result = filtered.Cast<IEnumerable<IPlayer>>();
 
             return false;
         }

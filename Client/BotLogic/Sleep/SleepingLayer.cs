@@ -53,7 +53,7 @@ namespace QuestingBots.BotLogic.Sleep
                 return updatePreviousState(false);
             }
 
-            if (isSleeplessBot())
+            if (isSleeplessBot() || BotOwner.GetActiveLayerName() == "Looting")
             {
                 return updatePreviousState(false);
             }

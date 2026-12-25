@@ -2,35 +2,19 @@ using System.Reflection;
 
 namespace QuestingBots.Server;
 
-public class BuildPropertyTests
+internal static class BuildPropertyTests
 {
-    private ModMetadata modMetadata;
-
-    [SetUp]
-    public void Setup()
+    internal static void Verify()
     {
-        modMetadata = new ModMetadata();
-    }
+        var assembly = typeof(ModMetadata).Assembly;
+        var metadata = new ModMetadata();
 
-    [Test]
-    public void CheckModTitle()
-    {
-        string? buildPropertiesAssemblyTitle = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyTitleAttribute>()?.Title;
-        Assert.IsNotNull(buildPropertiesAssemblyTitle, "AssemblyTitle has not been set in solution build properties");
-
-        string serverModTitle = modMetadata.Name;
-        Assert.True(buildPropertiesAssemblyTitle == serverModTitle, "Mod title does not match value in build properties");
-    }
-
-    [Test]
-    public void CheckAssemblyVersion()
-    {
-        string? buildPropertiesVersionString = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyFileVersionAttribute>()?.Version;
-        Assert.IsNotNull(buildPropertiesVersionString, "Version has not been set in solution build properties");
-
-        SemanticVersioning.Version buildPropertiesVersion = new(buildPropertiesVersionString);
-        SemanticVersioning.Version serverVersion = modMetadata.Version;
-
-        Assert.Zero(buildPropertiesVersion.CompareTo(serverVersion), "Server mod version does not match build properties version");
+        DatabaseModificationTests.Check(assembly.GetCustomAttribute<AssemblyTitleAttribute>()?.Title == metadata.Name,
+            "The server assembly title differs from its mod metadata");
+        DatabaseModificationTests.Check(assembly.GetName().Version == new Version($"{metadata.Version}.0"),
+            "The server assembly version differs from its mod metadata");
+        DatabaseModificationTests.Check(metadata.SptVersion.IsSatisfied(new SemanticVersioning.Version("5.0.0")) &&
+            !metadata.SptVersion.IsSatisfied(new SemanticVersioning.Version("4.1.0")),
+            "The server metadata does not target SPT 5.0.0");
     }
 }

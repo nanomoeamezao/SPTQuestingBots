@@ -1,4 +1,4 @@
-﻿using QuestingBots.Helpers;
+using QuestingBots.Helpers;
 using SPTarkov.Server.Core.DI;
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Eft.Common;
@@ -63,7 +63,7 @@ namespace QuestingBots.Routers.Internal
                 return new RouteAction<T>(Path, funcTyped!);
             }
 
-            return new RouteAction(Path, func!);
+            return new RouteAction(Path, func, null);
         }
 
         private async ValueTask<string?> HandleRoute(string routeName, string url, IRequestData info, MongoId sessionId, string? output, CancellationToken cancellationToken)
